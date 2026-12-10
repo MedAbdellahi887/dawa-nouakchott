@@ -2,6 +2,8 @@
 
 Trouvez votre médicament en 30 secondes à Nouakchott. Un patient envoie une demande, les pharmacies répondent en temps réel (disponible + prix, ou pas en stock).
 
+**Site :** https://dawa-three-rho.vercel.app (déployé automatiquement par Vercel à chaque push sur `main`).
+
 **Stack :** React + Vite + TypeScript, Tailwind CSS, React Router, Supabase (Postgres, RLS, Realtime), Vercel.
 
 ## Lancer en local
