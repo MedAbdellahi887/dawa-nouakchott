@@ -35,13 +35,15 @@ function Cadrage({ points, zoomMax }: { points: Point[]; zoomMax: number }) {
   useEffect(() => {
     if (points.length === 0) return
     if (points.length === 1) {
-      map.setView([points[0].lat, points[0].lng], Math.min(zoomMax, 14))
+      map.setView([points[0].lat, points[0].lng], Math.min(zoomMax, 14), { animate: false })
       return
     }
     map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), {
       paddingTopLeft: [72, 72],
       paddingBottomRight: [72, 32],
       maxZoom: zoomMax,
+      // Sans animation : quitter la page pendant un zoom animé faisait planter Leaflet (_leaflet_pos)
+      animate: false,
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cle, map, zoomMax])

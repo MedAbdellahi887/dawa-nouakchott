@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#F5F7F5" />
+    <meta name="theme-color" content="#F1F7F5" />
     <meta name="color-scheme" content="light dark" />
     <script>
       // Applique le thème avant le premier rendu (pas de flash blanc en mode sombre)
@@ -13,13 +13,13 @@
         try { choix = localStorage.getItem('dawa-theme') } catch (e) {}
         var sombre = choix ? choix === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.dataset.theme = sombre ? 'dark' : 'light'
-        document.querySelector('meta[name="theme-color"]').content = sombre ? '#0E1311' : '#F5F7F5'
+        document.querySelector('meta[name="theme-color"]').content = sombre ? '#0B1412' : '#F1F7F5'
       })()
     </script>
     <meta name="description" content="Dawa : trouvez votre médicament en 30 secondes à Nouakchott." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <title>Dawa · Trouvez votre médicament à Nouakchott</title>
   </head>
   <body>

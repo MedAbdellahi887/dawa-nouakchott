@@ -76,7 +76,7 @@ export function MenuCompte() {
             onClick={async () => {
               setOuvert(false)
               await deconnexion()
-              navigate('/')
+              navigate('/', { replace: true })
             }}
             className="btn btn-danger-ghost min-h-11 w-full justify-start px-3"
           >
@@ -149,9 +149,10 @@ export function Chargement() {
 
 /** Protège une route : connecté, et avec le bon rôle. */
 export function Protege({ role, children }: { role: Role; children: ReactNode }) {
-  const { session, profil, pret } = useAuth()
+  const { session, profil, pret, sortie } = useAuth()
   const location = useLocation()
   if (!pret) return <Chargement />
+  if (sortie) return <Navigate to="/" replace />
   if (!session || !profil) {
     return <Navigate to={`/connexion?suite=${encodeURIComponent(location.pathname + location.search)}`} replace />
   }

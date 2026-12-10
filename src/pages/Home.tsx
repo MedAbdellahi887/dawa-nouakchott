@@ -4,10 +4,17 @@ import type { Repere } from '../components/Carte'
 import { Carte } from '../components/CarteLazy'
 import { Reveal, ThemeToggle } from '../components/effets'
 import { MenuCompte, Logo } from '../components/Layout'
-import { ArrowRightIcon, CheckCircleIcon, MapIcon, PhoneIcon, SearchIcon, StoreIcon } from '../components/icons'
+import { ArrowRightIcon, CheckCircleIcon, ClockIcon, MapIcon, PhoneIcon, PinIcon, SearchIcon, StoreIcon } from '../components/icons'
 import { espaceDe, useAuth } from '../lib/auth'
-import { centreQuartier, point } from '../lib/format'
+import { centreQuartier, point, QUARTIERS } from '../lib/format'
 import { PHARMACIE_COLS, supabase, type Pharmacie } from '../lib/supabase'
+
+// Faits vérifiables, pas de chiffres inventés
+const FAITS = [
+  { Icone: CheckCircleIcon, titre: 'Gratuit', texte: 'pour les patients comme pour les pharmacies' },
+  { Icone: ClockIcon, titre: 'En direct', texte: 'les réponses arrivent sans recharger la page' },
+  { Icone: PinIcon, titre: `${QUARTIERS.length} quartiers`, texte: 'de Nouakchott couverts sur la carte' },
+]
 
 const ETAPES = [
   {
@@ -65,7 +72,7 @@ export default function Home() {
       </header>
 
       {/* Héros : promesse à gauche, ville vivante à droite */}
-      <section className="mx-auto grid max-w-6xl gap-10 px-5 pt-8 pb-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:pt-14">
+      <section className="mx-auto grid max-w-6xl gap-10 px-5 pt-8 pb-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:pt-14">
         <div className="t-stagger">
           <p style={{ ['--i' as string]: 0 }} className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-sm font-bold text-brand-ink">
             <span className="live-dot size-2 rounded-full bg-brand text-brand" />
@@ -116,6 +123,25 @@ export default function Home() {
             </p>
           </div>
         </div>
+      </section>
+
+      {/* Bandeau de confiance */}
+      <section aria-label="En bref" className="mx-auto max-w-6xl px-5 pb-12">
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {FAITS.map(({ Icone, titre, texte }, i) => (
+            <li key={titre}>
+              <Reveal i={i} className="flex h-full items-center gap-4 rounded-3xl border border-line/80 bg-surface/80 p-4 backdrop-blur-sm">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-ink">
+                  <Icone className="size-5" />
+                </span>
+                <p className="leading-snug">
+                  <span className="block font-display font-bold text-ink">{titre}</span>
+                  <span className="text-sm text-muted">{texte}</span>
+                </p>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
       </section>
       </div>
 

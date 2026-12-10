@@ -8,6 +8,8 @@ type AuthState = {
   /** true quand on sait si l'utilisateur est connecté et qu'on a son profil */
   pret: boolean
   deconnexion: () => Promise<void>
+  /** true juste après « Se déconnecter » : les pages protégées renvoient à l'accueil */
+  sortie: boolean
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -18,6 +20,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profil, setProfil] = useState<Profil | null>(null)
   /** id de l'utilisateur pour lequel le profil a été chargé */
   const [profilPour, setProfilPour] = useState<string | null>(null)
+  const [sortie, setSortie] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -39,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfilPour(null)
       return
     }
+    setSortie(false)
     let annule = false
     supabase
       .from('profiles')
@@ -56,11 +60,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userId])
 
   const deconnexion = useCallback(async () => {
-    await supabase.auth.signOut()
+    setSortie(true)
+    // local : ne déconnecte que cet onglet, pas les autres appareils ou onglets
+    await supabase.auth.signOut({ scope: 'local' })
   }, [])
 
   const pret = sessionChargee && (!userId || profilPour === userId)
-  return <AuthContext.Provider value={{ session, profil: userId && profilPour === userId ? profil : null, pret, deconnexion }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ session, profil: userId && profilPour === userId ? profil : null, pret, deconnexion, sortie: sortie && !userId }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth(): AuthState {
