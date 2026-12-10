@@ -237,3 +237,19 @@ export function XIcon(props: P) {
     </svg>
   )
 }
+
+export function PauseIcon(props: P) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M9 5v14M15 5v14" />
+    </svg>
+  )
+}
+
+export function PlayIcon(props: P) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M7 5v14l11-7z" />
+    </svg>
+  )
+}

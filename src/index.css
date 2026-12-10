@@ -157,6 +157,31 @@
   --shimmer-ease: linear;
 
   --check-rotate-from: -45deg;
+
+  /* tasteskill : couche de survol et d'appui */
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-lift-in: 180ms;
+  --m-enter: 700ms;
+  --m-enter-item: 520ms;
+  --m-settle: 900ms;
+  --m-cycle: 3.6s;
+  --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --m-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-step: -1px;
+  --m-sink: 1px;
+  --m-rise: 12px;
+  --m-arrow: 3px;
+  --m-stagger: 60ms;
+  --ring: 2px;
+  --ring-offset: 2px;
+  --hover-shadow: 0 8px 24px -10px rgb(15 42 36 / 0.1);
+  --screen-min: 100svh;
+  --nav-h: 4rem;
+  --wrap-max: 78rem;
+  --wrap-pad: 1.25rem;
+  --wrap-pad-lg: 4rem;
 }
 
 html {
@@ -196,26 +221,60 @@ h3,
   /* Carte cliquable qui se soulève au survol */
   .lift {
     transition-property: transform, box-shadow, border-color, background-color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-smooth-out);
+    transition-duration: var(--m-out);
+    transition-timing-function: var(--m-ease);
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .lift:hover {
       transform: translateY(var(--lift));
-      box-shadow: var(--c-shadow-pop);
+      border-color: var(--c-line-strong);
+      box-shadow: var(--hover-shadow), var(--c-shadow-card);
+      transition-duration: var(--m-lift-in);
     }
   }
 
   .btn {
     @apply relative inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-2xl px-5 text-base font-bold select-none;
     transition-property: background-color, border-color, color, transform, opacity, box-shadow;
-    transition-duration: var(--duration-quick);
+    transition-duration: var(--m-out);
+    transition-timing-function: var(--m-ease);
   }
   .btn:focus-visible {
-    @apply outline-3 outline-offset-2 outline-brand;
+    outline: var(--ring) solid var(--c-brand);
+    outline-offset: var(--ring-offset);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover:not(:disabled) {
+      transform: translateY(var(--m-step));
+      transition-duration: var(--m-in);
+    }
   }
   .btn:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: translateY(var(--m-sink)) scale(0.985);
+    transition-duration: var(--m-press);
+  }
+  /* la flèche d'un bouton avance de 3px au survol */
+  .btn .m-arrow {
+    transition: transform var(--m-out) var(--m-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover .m-arrow {
+      transform: translateX(var(--m-arrow));
+      transition-duration: var(--m-in);
+    }
+  }
+
+  /* Lien : un trait se dessine de gauche à droite */
+  .link {
+    background: linear-gradient(currentColor, currentColor) left bottom / 0 var(--hairline) no-repeat,
+      linear-gradient(color-mix(in oklab, currentColor 25%, transparent), color-mix(in oklab, currentColor 25%, transparent)) left bottom / 100% var(--hairline) no-repeat;
+    padding-bottom: var(--hairline);
+    transition: background-size var(--m-out) var(--m-ease);
+  }
+  .link:hover,
+  .link:focus-visible {
+    background-size: 100% var(--hairline), 100% var(--hairline);
+    transition-duration: var(--m-in);
   }
   .btn:disabled {
     @apply cursor-not-allowed opacity-45;
@@ -247,21 +306,6 @@ h3,
     @apply border border-white/30 text-white hover:bg-white/10;
   }
 
-  /* Reflet qui balaie le bouton principal au survol */
-  .shine::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
-    transform: translateX(-120%);
-    pointer-events: none;
-  }
-  @media (hover: hover) {
-    .shine:hover::after {
-      transform: translateX(120%);
-      transition: transform var(--duration-shine) var(--ease-smooth-out);
-    }
-  }
 
   .field-label {
     @apply block font-semibold text-ink;
@@ -278,7 +322,9 @@ h3,
     @apply border-line-strong;
   }
   .field:focus {
-    @apply border-brand bg-surface ring-4 ring-brand/15 outline-none;
+    @apply border-brand bg-surface ring-4 ring-brand/15;
+    outline: var(--ring) solid var(--c-brand);
+    outline-offset: 0;
   }
   .field[aria-invalid="true"] {
     @apply border-danger ring-4 ring-danger/15;
@@ -342,32 +388,64 @@ h3,
   100% { box-shadow: 0 0 0 0 transparent, var(--c-shadow-card); }
 }
 
-/* Texts reveal (#18) : lignes qui montent en décalé */
-.t-stagger > * {
-  animation: t-stagger-in var(--duration-very-slow) var(--ease-smooth-out) backwards;
-  animation-delay: calc(var(--i, 0) * var(--duration-micro));
+/* Entrée du héros (tasteskill) : le titre sort de son masque, puis le reste monte de 12px.
+   Une seule fois au chargement ; l'image n'est jamais cachée, elle se pose. */
+.hero-mask {
+  overflow: hidden;
+  padding-bottom: 0.08em;
 }
-@keyframes t-stagger-in {
-  from {
-    opacity: 0;
-    transform: translateY(var(--distance-medium));
-    filter: blur(var(--blur-medium));
-  }
+.hero-h1 {
+  animation: hero-rise var(--m-enter) var(--m-ease-enter) backwards;
+}
+@keyframes hero-rise {
+  from { transform: translateY(105%); }
+}
+.hero-item {
+  animation: hero-item var(--m-enter-item) var(--m-ease-enter) backwards;
+  animation-delay: calc(var(--m-enter) * 0.5 + var(--i, 0) * var(--m-stagger));
+}
+@keyframes hero-item {
+  from { opacity: 0; transform: translateY(var(--m-rise)); }
+}
+.hero-visual {
+  animation: hero-settle var(--m-settle) var(--m-ease-enter) backwards;
+}
+@keyframes hero-settle {
+  from { transform: scale(0.98); }
 }
 
-/* Apparition au défilement */
-.reveal {
-  opacity: 0;
-  transform: translateY(var(--distance-large));
-  transition:
-    opacity var(--duration-very-slow) var(--ease-smooth-out),
-    transform var(--duration-very-slow) var(--ease-smooth-out);
-  transition-delay: calc(var(--i, 0) * var(--duration-micro));
+/* Conteneur unique : mêmes marges à gauche et à droite sur toute la page */
+.wrap {
+  width: min(calc(100% - 2 * var(--wrap-pad)), var(--wrap-max));
+  margin-inline: auto;
 }
-.reveal.is-in {
-  opacity: 1;
-  transform: none;
+@media (min-width: 64rem) {
+  .wrap { width: min(calc(100% - 2 * var(--wrap-pad-lg)), var(--wrap-max)); }
 }
+
+/* Une section par écran (tasteskill) : le héros remplit l'écran sous l'en-tête */
+.ecran { min-height: var(--screen-min); }
+.ecran-hero { min-height: var(--screen-min); }
+
+/* Boucle de l'interface dans le héros : la liste s'atténue puis se réécrit */
+.app-list {
+  transition: opacity var(--duration-fast) var(--m-ease);
+}
+.app-list.is-reset { opacity: 0.4; }
+.app-row {
+  animation: app-row var(--duration-fast) var(--m-ease-enter) backwards;
+}
+@keyframes app-row {
+  from { opacity: 0; transform: translateY(var(--distance-base)); }
+}
+
+/* counter-rolls (tasteskill) : chaque chiffre est une bande qui tourne une fois */
+.mo-cr { display: inline-flex; align-items: baseline; white-space: pre; }
+.mo-cr__col { display: inline-block; height: 1em; line-height: 1; overflow: hidden; vertical-align: top; font-variant-numeric: tabular-nums; }
+.mo-cr__strip { display: block; will-change: transform; }
+.mo-cr__strip span { display: block; height: 1em; line-height: 1; }
+.mo-cr__ch { display: inline-block; line-height: 1; white-space: pre; }
+
 
 /* Icon swap (#09) */
 .t-icon-swap {
@@ -565,7 +643,8 @@ h3,
 .leaflet-tile-pane {
   filter: var(--c-map-filter);
 }
-.leaflet-container {
+/* div. : passe devant la feuille de Leaflet, chargée plus tard avec la carte */
+div.leaflet-container {
   font-family: var(--font-sans);
   background: var(--c-canvas);
 }
@@ -687,7 +766,10 @@ h3,
   .card-new,
   .live-dot::after,
   .radar span,
-  .t-stagger > *,
+  .hero-h1,
+  .hero-item,
+  .hero-visual,
+  .app-row,
   .t-number.is-animating,
   .t-success-check[data-state="in"] {
     animation: none !important;
@@ -702,12 +784,15 @@ h3,
   .t-icon-swap .t-icon,
   .t-tabs-pill,
   .t-toast,
-  .reveal,
+  .app-list,
+  .btn,
+  .btn .m-arrow,
+  .link,
   .theme-transition,
   .theme-transition * {
     transition: none !important;
   }
-  .reveal { opacity: 1; transform: none; }
-  .lift:hover { transform: none; }
-  .shine::after { display: none; }
+  .lift:hover,
+  .btn:hover,
+  .btn:active { transform: none !important; }
 }

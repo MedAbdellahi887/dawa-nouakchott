@@ -186,7 +186,7 @@ function NouvelleDemande() {
         </p>
       )}
 
-      <button type="submit" disabled={envoi} className="btn btn-primary btn-lg shine">
+      <button type="submit" disabled={envoi} className="btn btn-primary btn-lg">
         {envoi ? 'Envoi…' : 'Envoyer ma demande'}
       </button>
     </form>

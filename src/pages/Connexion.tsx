@@ -229,7 +229,7 @@ function FormConnexion({ onInscription }: { onInscription: () => void }) {
           {erreur}
         </p>
       )}
-      <button type="submit" className="btn btn-primary btn-lg shine" disabled={envoi || !email || !motDePasse}>
+      <button type="submit" className="btn btn-primary btn-lg" disabled={envoi || !email || !motDePasse}>
         {envoi ? 'Connexion…' : 'Se connecter'}
       </button>
       <p className="text-center text-muted">
@@ -537,7 +537,7 @@ function FormInscription({ roleInitial }: { roleInitial: Role }) {
         </p>
       )}
 
-      <button type="submit" className="btn btn-primary btn-lg shine" disabled={envoi}>
+      <button type="submit" className="btn btn-primary btn-lg" disabled={envoi}>
         {envoi ? (
           'Création du compte…'
         ) : (

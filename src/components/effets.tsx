@@ -167,33 +167,6 @@ export function SuccessCheck({ animer = true, className = '' }: { animer?: boole
 }
 
 /* ------------------------------------------------------------------
-   Apparition au défilement
-   ------------------------------------------------------------------ */
-export function Reveal({ children, i = 0, className = '' }: { children: ReactNode; i?: number; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          el.classList.add('is-in')
-          io.disconnect()
-        }
-      },
-      { threshold: 0.15 },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-  return (
-    <div ref={ref} className={`reveal ${className}`} style={{ ['--i' as string]: i }}>
-      {children}
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------
    Toasts (transitions.dev #22)
    ------------------------------------------------------------------ */
 type Toast = { id: number; titre: string; texte?: string; ouvert: boolean }
@@ -268,4 +241,78 @@ export function vibrer(ms = 40) {
   } catch {
     /* non supporté */
   }
+}
+
+/* ------------------------------------------------------------------
+   counter-rolls (tasteskill) : les chiffres tournent une fois, comme un
+   compteur, quand la rangée arrive à l'écran, puis s'arrêtent sur la vraie
+   valeur. Au repos, sans script ou en mouvement réduit : la valeur écrite.
+   ------------------------------------------------------------------ */
+export function CounterRolls({ value, className = '' }: { value: string; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [enCours, setEnCours] = useState(false)
+  const fait = useRef(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || fait.current) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (window.matchMedia('(max-width: 40rem)').matches) return // sur téléphone, les chiffres restent
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return
+        io.disconnect()
+        fait.current = true
+        setEnCours(true)
+      },
+      { threshold: 0.4 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const el = ref.current
+    if (!enCours || !el) return
+    const anims: Animation[] = []
+    el.querySelectorAll<HTMLElement>('.mo-cr__strip').forEach((strip) => {
+      const tours = Number(strip.dataset.tours)
+      const col = Number(strip.dataset.col)
+      const a = strip.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-tours * 10}em)` }], {
+        duration: 1400 + col * 140,
+        easing: 'cubic-bezier(.2, .8, .2, 1)',
+        fill: 'forwards',
+      })
+      // la dernière case est le même chiffre que la première : annuler à la fin ne change rien à l'écran
+      a.finished.then(() => a.cancel(), () => {})
+      anims.push(a)
+    })
+    return () => anims.forEach((a) => a.cancel())
+  }, [enCours])
+
+  let col = 0
+  return (
+    <span ref={ref} className={`mo-cr ${className}`} aria-label={value} role="text">
+      {[...value].map((ch, i) => {
+        if (!/\d/.test(ch))
+          return (
+            <span key={i} className="mo-cr__ch" aria-hidden="true">
+              {ch}
+            </span>
+          )
+        const cible = Number(ch)
+        const tours = Math.min(4, 1 + col)
+        const c = col++
+        return (
+          <span key={i} className="mo-cr__col" aria-hidden="true">
+            <span className="mo-cr__strip" data-tours={tours} data-col={c}>
+              {Array.from({ length: tours * 10 + 1 }, (_, d) => (
+                <span key={d}>{(cible + d) % 10}</span>
+              ))}
+            </span>
+          </span>
+        )
+      })}
+    </span>
+  )
 }

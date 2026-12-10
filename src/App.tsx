@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { ToastProvider } from './components/effets'
 import { Chargement, Layout, Protege } from './components/Layout'
 import { AuthProvider } from './lib/auth'
@@ -56,6 +56,7 @@ export default function App() {
               </Protege>
             }
           />
+          <Route path="/index.html" element={<Navigate to="/" replace />} />
           <Route path="*" element={<Introuvable />} />
         </Routes>
         </Suspense>
