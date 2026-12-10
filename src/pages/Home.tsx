@@ -1,83 +1,173 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Logo } from '../components/Layout'
-import { ArrowRightIcon, SearchIcon, StoreIcon } from '../components/icons'
+import type { Repere } from '../components/Carte'
+import { Carte } from '../components/CarteLazy'
+import { MenuCompte, Logo } from '../components/Layout'
+import { ArrowRightIcon, CheckCircleIcon, MapIcon, PhoneIcon, SearchIcon, StoreIcon } from '../components/icons'
+import { espaceDe, useAuth } from '../lib/auth'
+import { centreQuartier, point } from '../lib/format'
+import { PHARMACIE_COLS, supabase, type Pharmacie } from '../lib/supabase'
 
 const ETAPES = [
   {
-    titre: 'Vous demandez',
-    texte: 'Indiquez le médicament et votre quartier. Pas de compte à créer.',
+    titre: 'Vous décrivez ce qu’il vous faut',
+    texte: 'Le nom du médicament et votre quartier. Votre position précise si vous le souhaitez.',
+    Icone: SearchIcon,
   },
   {
-    titre: 'Les pharmacies répondent',
-    texte: 'Les pharmacies de Nouakchott voient votre demande en direct et indiquent leur stock et leur prix.',
+    titre: 'Les pharmacies répondent en direct',
+    texte: 'Disponible ou non, et à quel prix. Les réponses s’affichent sur la carte au fur et à mesure.',
+    Icone: MapIcon,
   },
   {
-    titre: 'Vous appelez',
-    texte: 'Comparez les réponses et appelez la pharmacie la plus pratique pour vous.',
+    titre: 'Vous appelez ou vous y allez',
+    texte: 'Un bouton pour appeler, un autre pour l’itinéraire. Fini le tour des pharmacies.',
+    Icone: PhoneIcon,
   },
 ]
 
 export default function Home() {
+  const { profil } = useAuth()
+  const [pharmacies, setPharmacies] = useState<Pharmacie[]>([])
+
+  useEffect(() => {
+    supabase
+      .from('pharmacies')
+      .select(PHARMACIE_COLS)
+      .then(({ data }) => setPharmacies((data as Pharmacie[] | null) ?? []))
+  }, [])
+
+  const reperes: Repere[] = useMemo(
+    () =>
+      pharmacies.flatMap((p) => {
+        const pt = point(p.latitude, p.longitude) ?? centreQuartier(p.quartier)
+        return pt
+          ? [{ id: p.id, ...pt, type: p.ouverte ? ('pharmacie' as const) : ('fermee' as const), titre: `${p.nom}, ${p.quartier}` }]
+          : []
+      }),
+    [pharmacies],
+  )
+  const ouvertes = pharmacies.filter((p) => p.ouverte).length
+
+  const lienPatient = profil ? espaceDe(profil) : '/connexion?mode=inscription&role=patient'
+  const lienPharmacie = profil ? espaceDe(profil) : '/connexion?mode=inscription&role=pharmacie'
+
   return (
-    <div className="min-h-dvh">
-      <section className="relative overflow-hidden bg-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-32 -right-24 size-96 rounded-full bg-brand-50"
-        />
-        <div className="relative mx-auto max-w-xl px-5 pt-10 pb-12">
-          <Logo size="lg" />
-          <h1 className="mt-10 text-4xl leading-tight font-extrabold tracking-tight text-balance text-ink sm:text-5xl">
-            Trouvez votre médicament en <span className="text-brand">30 secondes</span> à Nouakchott
+    <div className="min-h-dvh bg-surface">
+      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+        <Logo />
+        <MenuCompte />
+      </header>
+
+      {/* Héros : promesse à gauche, ville vivante à droite */}
+      <section className="mx-auto grid max-w-6xl gap-10 px-5 pt-8 pb-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:pt-14">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-sm font-bold text-brand-darker">
+            <span className="live-dot size-2 rounded-full bg-brand text-brand" />
+            {ouvertes > 0 ? `${ouvertes} pharmacies ouvertes à Nouakchott` : 'Pharmacies de Nouakchott'}
+          </p>
+          <h1 className="mt-5 text-5xl leading-[1.02] font-extrabold tracking-tight text-balance text-ink sm:text-6xl">
+            Votre médicament, trouvé en <span className="text-brand">30&nbsp;secondes</span>.
           </h1>
-          <p className="mt-4 text-lg text-pretty text-muted">
-            Une seule demande, et les pharmacies autour de vous répondent en direct.
+          <p className="mt-5 max-w-md text-lg text-pretty text-muted">
+            Une seule demande, et les pharmacies autour de vous répondent en direct avec le prix et l’itinéraire.
           </p>
 
-          <div className="mt-10 grid gap-3">
-            <Link
-              to="/patient"
-              className="group flex min-h-20 items-center gap-4 rounded-2xl bg-brand px-5 py-4 text-white shadow-card transition-colors hover:bg-brand-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.99]"
-            >
-              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-white/15">
+          <div className="mt-8 grid gap-3 sm:max-w-md">
+            <Link to={lienPatient} className="group btn btn-primary btn-lg min-h-16 justify-between px-6 text-xl">
+              <span className="flex items-center gap-3">
                 <SearchIcon className="size-6" />
+                Je cherche un médicament
               </span>
-              <span className="flex-1 text-xl font-bold">Je cherche un médicament</span>
               <ArrowRightIcon className="size-6 transition-transform group-hover:translate-x-1" />
             </Link>
-            <Link
-              to="/pharmacie"
-              className="group flex min-h-20 items-center gap-4 rounded-2xl border border-line bg-white px-5 py-4 text-ink shadow-card transition-colors hover:border-brand hover:bg-brand-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.99]"
-            >
-              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-dark">
-                <StoreIcon className="size-6" />
+            <Link to={lienPharmacie} className="group btn btn-secondary btn-lg min-h-16 justify-between px-6">
+              <span className="flex items-center gap-3">
+                <StoreIcon className="size-6 text-brand-dark" />
+                Je suis une pharmacie
               </span>
-              <span className="flex-1 text-xl font-bold">Je suis une pharmacie</span>
-              <ArrowRightIcon className="size-6 text-muted transition-transform group-hover:translate-x-1" />
+              <ArrowRightIcon className="size-5 text-muted transition-transform group-hover:translate-x-1" />
             </Link>
+            {!profil && (
+              <p className="text-sm text-muted">
+                Déjà inscrit ?{' '}
+                <Link to="/connexion" className="font-bold text-brand-dark underline-offset-4 hover:underline">
+                  Se connecter
+                </Link>
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="relative">
+          <Carte reperes={reperes} zoomMax={13} className="map--hero shadow-[var(--shadow-pop)]" label="Carte des pharmacies partenaires à Nouakchott" />
+          <div className="card absolute right-4 -bottom-6 left-4 flex items-center gap-3 p-4 sm:right-auto sm:max-w-xs">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-dark text-white">
+              <CheckCircleIcon className="size-5" />
+            </span>
+            <p className="text-sm">
+              <span className="block font-bold text-ink">Amoxicilline 500 mg</span>
+              <span className="text-muted">Disponible à 350 MRU, à 1,2 km</span>
+            </p>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-xl px-5 py-12">
-        <h2 className="text-sm font-bold tracking-widest text-brand-dark uppercase">Comment ça marche</h2>
-        <ol className="mt-6 grid gap-6">
-          {ETAPES.map((e, i) => (
-            <li key={e.titre} className="flex gap-4">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-lg font-extrabold text-brand-dark shadow-card">
-                {i + 1}
-              </span>
-              <div>
-                <h3 className="text-lg font-bold text-ink">{e.titre}</h3>
-                <p className="mt-1 text-muted">{e.texte}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-12 text-sm text-muted">
-          Dawa (دواء) veut dire « médicament ». Démo réalisée pour un hackathon, avec des pharmacies fictives.
-        </p>
+      {/* Comment ça marche */}
+      <section className="bg-canvas">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:py-20">
+          <div>
+            <h2 className="text-sm font-bold tracking-widest text-brand-dark uppercase">Comment ça marche</h2>
+            <p className="mt-3 text-3xl leading-tight font-extrabold tracking-tight text-balance text-ink sm:text-4xl">
+              Trois gestes, et c’est la pharmacie qui vient à vous.
+            </p>
+          </div>
+          <ol className="grid gap-8">
+            {ETAPES.map(({ titre, texte, Icone }, i) => (
+              <li key={titre} className="flex gap-5">
+                <span className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-surface text-brand-dark shadow-card">
+                  <Icone className="size-6" />
+                  <span className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-brand-dark text-xs font-extrabold text-white">
+                    {i + 1}
+                  </span>
+                </span>
+                <div>
+                  <h3 className="text-lg font-extrabold text-ink">{titre}</h3>
+                  <p className="mt-1 max-w-prose text-muted">{texte}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
+
+      {/* Pour les pharmacies */}
+      <section className="mx-auto max-w-6xl px-5 py-16">
+        <div className="grid gap-6 overflow-hidden rounded-3xl bg-brand-darker p-8 text-white sm:p-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+          <div>
+            <p className="text-sm font-bold tracking-widest text-brand-100 uppercase">Pharmaciens</p>
+            <p className="mt-3 max-w-xl text-3xl leading-tight font-extrabold tracking-tight text-balance">
+              Recevez les demandes de votre quartier et répondez en deux touches.
+            </p>
+            <p className="mt-3 max-w-xl text-white/80">
+              Inscription gratuite. Indiquez votre stock et votre prix, le patient vous appelle ou vient directement.
+            </p>
+          </div>
+          <Link to={lienPharmacie} className="btn btn-lg bg-white px-6 text-brand-darker hover:bg-brand-50">
+            Inscrire ma pharmacie
+            <ArrowRightIcon className="size-5" />
+          </Link>
+        </div>
+      </section>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-sm text-muted sm:flex-row sm:justify-between">
+          <p>
+            <span className="font-bold text-ink">Dawa</span> (دواء) veut dire « médicament ».
+          </p>
+          <p>Démo réalisée pour un hackathon. Pharmacies et positions fictives.</p>
+        </div>
+      </footer>
     </div>
   )
 }

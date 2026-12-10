@@ -1,15 +1,20 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
-import { Layout } from './components/Layout'
+import { Chargement, Layout, Protege } from './components/Layout'
+import { AuthProvider } from './lib/auth'
 import Home from './pages/Home'
-import Patient from './pages/Patient'
-import Pharmacie from './pages/Pharmacie'
+
+const Connexion = lazy(() => import('./pages/Connexion'))
+const PatientAccueil = lazy(() => import('./pages/Patient'))
+const PatientDemande = lazy(() => import('./pages/Patient').then((m) => ({ default: m.PatientDemande })))
+const Pharmacie = lazy(() => import('./pages/Pharmacie'))
 
 function Introuvable() {
   return (
     <Layout>
-      <div className="rounded-2xl bg-white p-6 text-center shadow-card">
-        <p className="text-lg font-semibold text-ink">Cette page n'existe pas.</p>
-        <Link to="/" className="mt-4 inline-block font-bold text-brand-dark underline">
+      <div className="card p-6 text-center">
+        <p className="text-lg font-bold text-ink">Cette page n'existe pas.</p>
+        <Link to="/" className="btn btn-primary mt-5">
           Retour à l'accueil
         </Link>
       </div>
@@ -19,13 +24,40 @@ function Introuvable() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/patient" element={<Patient />} />
-        <Route path="/pharmacie" element={<Pharmacie />} />
-        <Route path="*" element={<Introuvable />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Suspense fallback={<Chargement />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/connexion" element={<Connexion />} />
+          <Route
+            path="/patient"
+            element={
+              <Protege role="patient">
+                <PatientAccueil />
+              </Protege>
+            }
+          />
+          <Route
+            path="/patient/demande/:id"
+            element={
+              <Protege role="patient">
+                <PatientDemande />
+              </Protege>
+            }
+          />
+          <Route
+            path="/pharmacie"
+            element={
+              <Protege role="pharmacie">
+                <Pharmacie />
+              </Protege>
+            }
+          />
+          <Route path="*" element={<Introuvable />} />
+        </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }

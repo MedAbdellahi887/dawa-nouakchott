@@ -1,34 +1,96 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import type { Repere } from '../components/Carte'
+import { Carte } from '../components/CarteLazy'
 import { Layout, LiveBadge } from '../components/Layout'
-import { PhoneIcon, PinIcon, PlusIcon } from '../components/icons'
-import { formatPrix, QUARTIERS, telHref } from '../lib/format'
-import { supabase, type Demande, type ReponseDetail } from '../lib/supabase'
+import {
+  ArrowLeftIcon,
+  CheckCircleIcon,
+  ChevronRightIcon,
+  ClockIcon,
+  InboxIcon,
+  LocateIcon,
+  NavigationIcon,
+  PhoneIcon,
+  PinIcon,
+  SearchIcon,
+} from '../components/icons'
+import { useAuth } from '../lib/auth'
+import {
+  centreQuartier,
+  distanceKm,
+  formatDistance,
+  formatPrix,
+  ilYa,
+  itineraireHref,
+  point,
+  QUARTIERS,
+  telHref,
+  type Point,
+} from '../lib/format'
+import { PHARMACIE_COLS, supabase, type Demande, type Pharmacie, type ReponseDetail } from '../lib/supabase'
 
-const inputClass =
-  'mt-2 block h-14 w-full rounded-xl border border-line bg-white px-4 text-lg text-ink placeholder:text-muted/70 transition-colors focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none'
+function useMaintenant(intervalle = 30_000) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), intervalle)
+    return () => clearInterval(t)
+  }, [intervalle])
+  return now
+}
 
-export default function Patient() {
-  const [params, setParams] = useSearchParams()
-  const demandeId = params.get('demande')
+/* ============================================================
+   /patient : nouvelle demande + historique
+   ============================================================ */
+
+type DemandeResume = Demande & { reponses: { disponible: boolean }[] }
+
+export default function PatientAccueil() {
+  const { profil } = useAuth()
+  const [params] = useSearchParams()
+  const ancienLien = params.get('demande')
+  const prenom = (profil?.nom ?? '').split(' ')[0]
+
+  // Compatibilité avec l'ancien lien /patient?demande=<id>
+  if (ancienLien) return <Navigate to={`/patient/demande/${ancienLien}`} replace />
 
   return (
     <Layout titre="Patient">
-      {demandeId ? (
-        <Suivi demandeId={demandeId} onNouvelle={() => setParams({})} />
-      ) : (
-        <Formulaire onCree={(id) => setParams({ demande: id })} />
-      )}
+      <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-balance text-ink sm:text-4xl">
+        {prenom ? `Bonjour ${prenom},` : 'Bonjour,'}
+        <span className="block text-muted">quel médicament cherchez-vous ?</span>
+      </h1>
+      <NouvelleDemande />
+      <MesDemandes />
     </Layout>
   )
 }
 
-function Formulaire({ onCree }: { onCree: (id: string) => void }) {
-  const [nom, setNom] = useState('')
+function NouvelleDemande() {
+  const { profil } = useAuth()
+  const navigate = useNavigate()
   const [medicament, setMedicament] = useState('')
-  const [quartier, setQuartier] = useState(QUARTIERS[0])
+  const [quartier, setQuartier] = useState(QUARTIERS[0].nom)
+  const [position, setPosition] = useState<Point | null>(null)
+  const [geoEtat, setGeoEtat] = useState<'idle' | 'recherche' | 'ok' | 'refus'>('idle')
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+
+  function localiser() {
+    if (!('geolocation' in navigator)) {
+      setGeoEtat('refus')
+      return
+    }
+    setGeoEtat('recherche')
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+        setGeoEtat('ok')
+      },
+      () => setGeoEtat('refus'),
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+    )
+  }
 
   async function envoyer(e: FormEvent) {
     e.preventDefault()
@@ -36,11 +98,18 @@ function Formulaire({ onCree }: { onCree: (id: string) => void }) {
       setErreur('Indiquez le nom du médicament.')
       return
     }
-    setEnvoi(true)
     setErreur(null)
+    setEnvoi(true)
+    const p = position ?? centreQuartier(quartier)
     const { data, error } = await supabase
       .from('demandes')
-      .insert({ medicament: medicament.trim(), quartier, patient_nom: nom.trim() || null })
+      .insert({
+        medicament: medicament.trim(),
+        quartier,
+        patient_nom: profil?.nom || null,
+        latitude: p?.lat ?? null,
+        longitude: p?.lng ?? null,
+      })
       .select('id')
       .single()
     setEnvoi(false)
@@ -48,117 +117,218 @@ function Formulaire({ onCree }: { onCree: (id: string) => void }) {
       setErreur("La demande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez.")
       return
     }
-    onCree(data.id)
+    navigate(`/patient/demande/${data.id}`)
   }
 
   return (
-    <div className="card-enter">
-      <h1 className="text-3xl font-extrabold tracking-tight text-ink">Quel médicament cherchez-vous ?</h1>
-      <p className="mt-2 text-muted">Les pharmacies de Nouakchott reçoivent votre demande tout de suite.</p>
-
-      <form onSubmit={envoyer} className="mt-8 grid gap-5 rounded-2xl bg-white p-5 shadow-card" noValidate>
-        <label className="block">
-          <span className="font-semibold text-ink">Médicament</span>
+    <form onSubmit={envoyer} className="card mt-6 grid gap-5 p-5" noValidate>
+      <div>
+        <label htmlFor="medicament" className="field-label">
+          Médicament
+        </label>
+        <div className="relative">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-4 mt-1 size-5 -translate-y-1/2 text-muted" />
           <input
-            className={inputClass}
+            id="medicament"
+            className="field pl-12"
             value={medicament}
             onChange={(e) => setMedicament(e.target.value)}
             placeholder="Ex. Amoxicilline 500 mg"
             autoComplete="off"
+            enterKeyHint="send"
             required
-            aria-invalid={erreur !== null && !medicament.trim()}
-            autoFocus
+            aria-invalid={(erreur !== null && !medicament.trim()) || undefined}
           />
-        </label>
+        </div>
+      </div>
 
-        <fieldset>
-          <legend className="font-semibold text-ink">Quartier</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {QUARTIERS.map((q) => (
-              <label key={q} className="cursor-pointer">
-                <input
-                  type="radio"
-                  name="quartier"
-                  value={q}
-                  checked={quartier === q}
-                  onChange={() => setQuartier(q)}
-                  className="peer sr-only"
-                />
-                <span className="flex min-h-11 items-center rounded-full border border-line bg-white px-4 font-semibold text-ink transition-colors peer-checked:border-brand peer-checked:bg-brand-50 peer-checked:text-brand-darker peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand hover:border-brand">
-                  {q}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <label className="block">
-          <span className="font-semibold text-ink">
-            Votre nom <span className="font-normal text-muted">(facultatif)</span>
-          </span>
-          <input
-            className={inputClass}
-            value={nom}
-            onChange={(e) => setNom(e.target.value)}
-            placeholder="Ex. Aminata"
-            autoComplete="given-name"
-          />
-        </label>
-
-        {erreur && (
-          <p role="alert" className="rounded-xl bg-danger-50 px-4 py-3 font-medium text-danger">
-            {erreur}
-          </p>
-        )}
-
+      <fieldset>
+        <legend className="field-label">Où êtes-vous ?</legend>
         <button
-          type="submit"
-          disabled={envoi}
-          className="h-16 rounded-2xl bg-brand text-xl font-bold text-white shadow-card transition-colors hover:bg-brand-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.99] disabled:opacity-60"
+          type="button"
+          onClick={localiser}
+          aria-pressed={geoEtat === 'ok'}
+          className={`chip mt-2 w-full justify-center sm:w-auto ${geoEtat === 'ok' ? '' : 'border-dashed'}`}
+          disabled={geoEtat === 'recherche'}
         >
-          {envoi ? 'Envoi…' : 'Envoyer ma demande'}
+          <LocateIcon className="size-5" />
+          {geoEtat === 'recherche'
+            ? 'Localisation…'
+            : geoEtat === 'ok'
+              ? 'Position précise utilisée'
+              : 'Utiliser ma position'}
         </button>
-      </form>
-    </div>
+        {geoEtat === 'refus' && (
+          <p className="field-hint">Position indisponible : on utilisera le centre du quartier choisi.</p>
+        )}
+        <p className="mt-4 text-sm font-semibold text-muted">Quartier</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {QUARTIERS.map((q) => (
+            <label key={q.nom} className="cursor-pointer">
+              <input
+                type="radio"
+                name="quartier"
+                value={q.nom}
+                checked={quartier === q.nom}
+                onChange={() => setQuartier(q.nom)}
+                className="peer sr-only"
+              />
+              <span className="chip">{q.nom}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {erreur && (
+        <p role="alert" className="alert-error">
+          {erreur}
+        </p>
+      )}
+
+      <button type="submit" disabled={envoi} className="btn btn-primary btn-lg">
+        {envoi ? 'Envoi…' : 'Envoyer ma demande'}
+      </button>
+    </form>
   )
 }
 
-function trier(reponses: ReponseDetail[]): ReponseDetail[] {
+function MesDemandes() {
+  const [demandes, setDemandes] = useState<DemandeResume[] | null>(null)
+  const now = useMaintenant()
+
+  const charger = useCallback(async () => {
+    const { data } = await supabase
+      .from('demandes')
+      .select('*, reponses(disponible)')
+      .order('created_at', { ascending: false })
+      .limit(20)
+    setDemandes((data as DemandeResume[] | null) ?? [])
+  }, [])
+
+  useEffect(() => {
+    charger()
+    // RLS : ne reçoit que les réponses à mes demandes
+    const channel = supabase
+      .channel('mes-reponses')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'reponses' }, () => charger())
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [charger])
+
+  return (
+    <section className="mt-10" aria-labelledby="titre-historique">
+      <h2 id="titre-historique" className="text-lg font-extrabold text-ink">
+        Mes demandes
+      </h2>
+      {demandes === null ? (
+        <div className="mt-3 grid gap-3" aria-hidden="true">
+          <div className="h-20 animate-pulse rounded-2xl bg-surface" />
+        </div>
+      ) : demandes.length === 0 ? (
+        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-dashed border-line p-5 text-muted">
+          <InboxIcon className="size-6 shrink-0" />
+          Vos demandes apparaîtront ici, avec les réponses des pharmacies.
+        </div>
+      ) : (
+        <ul className="mt-3 grid gap-2">
+          {demandes.map((d) => {
+            const dispo = d.reponses.filter((r) => r.disponible).length
+            const ouverte = d.statut === 'ouverte'
+            return (
+              <li key={d.id}>
+                <Link
+                  to={`/patient/demande/${d.id}`}
+                  className="card flex items-center gap-4 p-4 transition-colors hover:border-brand/50 focus-visible:outline-3 focus-visible:outline-brand"
+                >
+                  <span
+                    className={`grid size-11 shrink-0 place-items-center rounded-xl ${dispo ? 'bg-brand-50 text-brand-dark' : 'bg-canvas text-muted'}`}
+                  >
+                    {dispo ? <CheckCircleIcon className="size-6" /> : <ClockIcon className="size-6" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold text-ink">{d.medicament}</span>
+                    <span className="block text-sm text-muted">
+                      {d.reponses.length === 0
+                        ? 'Aucune réponse'
+                        : `${d.reponses.length} réponse${d.reponses.length > 1 ? 's' : ''}, ${dispo} disponible${dispo > 1 ? 's' : ''}`}
+                      {' · '}
+                      {ilYa(d.created_at, now)}
+                    </span>
+                  </span>
+                  {!ouverte && <span className="badge badge-rupture text-xs">Clôturée</span>}
+                  <ChevronRightIcon className="size-5 shrink-0 text-muted" />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/* ============================================================
+   /patient/demande/:id : réponses en direct + carte
+   ============================================================ */
+
+type ReponseEnrichie = ReponseDetail & { position: Point | null; distance: number | null }
+
+function trier(reponses: ReponseEnrichie[]): ReponseEnrichie[] {
   return [...reponses].sort((a, b) => {
     if (a.disponible !== b.disponible) return a.disponible ? -1 : 1
-    return (a.prix ?? Infinity) - (b.prix ?? Infinity)
+    const prix = (a.prix ?? Infinity) - (b.prix ?? Infinity)
+    if (prix !== 0 && Number.isFinite(prix)) return prix
+    return (a.distance ?? Infinity) - (b.distance ?? Infinity)
   })
 }
 
-function Suivi({ demandeId, onNouvelle }: { demandeId: string; onNouvelle: () => void }) {
+export function PatientDemande() {
+  const { id = '' } = useParams()
   const [demande, setDemande] = useState<Demande | null>(null)
-  const [reponses, setReponses] = useState<ReponseDetail[]>([])
   const [introuvable, setIntrouvable] = useState(false)
+  const [reponses, setReponses] = useState<ReponseDetail[]>([])
+  const [positions, setPositions] = useState<Record<string, Point>>({})
   const [nouveaux, setNouveaux] = useState<Set<string>>(new Set())
-  const premierChargement = useRef(true)
+  const [actif, setActif] = useState<string | null>(null)
+  const [cloture, setCloture] = useState(false)
+  const premier = useRef(true)
+  const now = useMaintenant()
 
   const chargerReponses = useCallback(async () => {
-    const { data } = await supabase.from('reponses_detail').select('*').eq('demande_id', demandeId)
+    const { data } = await supabase.from('reponses_detail').select('*').eq('demande_id', id)
     if (!data) return
+    const liste = data as ReponseDetail[]
     setReponses((avant) => {
-      if (!premierChargement.current) {
+      if (!premier.current) {
         const connus = new Set(avant.map((r) => r.id))
-        const arrives = data.filter((r) => !connus.has(r.id)).map((r) => r.id)
+        const arrives = liste.filter((r) => !connus.has(r.id)).map((r) => r.id)
         if (arrives.length) setNouveaux((n) => new Set([...n, ...arrives]))
       }
-      premierChargement.current = false
-      return trier(data as ReponseDetail[])
+      premier.current = false
+      return liste
     })
-  }, [demandeId])
+    const ids = [...new Set(liste.map((r) => r.pharmacie_id))]
+    if (ids.length) {
+      const { data: ph } = await supabase.from('pharmacies').select(PHARMACIE_COLS).in('id', ids)
+      const map: Record<string, Point> = {}
+      for (const p of (ph as Pharmacie[] | null) ?? []) {
+        const pt = point(p.latitude, p.longitude)
+        if (pt) map[p.id] = pt
+      }
+      setPositions(map)
+    }
+  }, [id])
 
   useEffect(() => {
-    premierChargement.current = true
+    premier.current = true
     setReponses([])
     setNouveaux(new Set())
     supabase
       .from('demandes')
       .select('*')
-      .eq('id', demandeId)
+      .eq('id', id)
       .maybeSingle()
       .then(({ data }) => {
         if (data) setDemande(data as Demande)
@@ -167,138 +337,277 @@ function Suivi({ demandeId, onNouvelle }: { demandeId: string; onNouvelle: () =>
     chargerReponses()
 
     const channel = supabase
-      .channel(`reponses-${demandeId}`)
+      .channel(`reponses-${id}`)
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'reponses', filter: `demande_id=eq.${demandeId}` },
+        { event: 'INSERT', schema: 'public', table: 'reponses', filter: `demande_id=eq.${id}` },
         () => chargerReponses(),
       )
       .subscribe()
     // Filet de sécurité si le temps réel tarde (démarrage à froid, réseau mobile)
     const secours = setInterval(chargerReponses, 10_000)
-
     return () => {
       clearInterval(secours)
       supabase.removeChannel(channel)
     }
-  }, [demandeId, chargerReponses])
+  }, [id, chargerReponses])
+
+  const moi = useMemo(
+    () => (demande ? (point(demande.latitude, demande.longitude) ?? centreQuartier(demande.quartier)) : null),
+    [demande],
+  )
+
+  const enrichies: ReponseEnrichie[] = useMemo(
+    () =>
+      trier(
+        reponses.map((r) => {
+          const position = positions[r.pharmacie_id] ?? null
+          return { ...r, position, distance: moi && position ? distanceKm(moi, position) : null }
+        }),
+      ),
+    [reponses, positions, moi],
+  )
+
+  const reperes: Repere[] = useMemo(() => {
+    const liste: Repere[] = []
+    if (moi) liste.push({ id: 'moi', ...moi, type: 'moi', titre: 'Votre position' })
+    for (const r of enrichies) {
+      if (!r.position) continue
+      liste.push({
+        id: r.id,
+        ...r.position,
+        type: r.disponible ? 'dispo' : 'rupture',
+        label: r.disponible && r.prix ? formatPrix(r.prix) : undefined,
+        titre: `${r.pharmacie_nom}, ${r.disponible ? 'disponible' : 'pas en stock'}`,
+      })
+    }
+    return liste
+  }, [enrichies, moi])
+
+  function selectionner(rid: string) {
+    if (rid === 'moi') return
+    setActif(rid)
+    document.getElementById(`reponse-${rid}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
+  async function cloturer() {
+    setCloture(true)
+    const { error } = await supabase.from('demandes').update({ statut: 'fermee' }).eq('id', id)
+    setCloture(false)
+    if (!error && demande) setDemande({ ...demande, statut: 'fermee' })
+  }
 
   if (introuvable) {
     return (
-      <div className="rounded-2xl bg-white p-6 text-center shadow-card">
-        <p className="text-lg font-semibold text-ink">Cette demande est introuvable.</p>
-        <button
-          onClick={onNouvelle}
-          className="mt-4 h-14 w-full rounded-2xl bg-brand-dark text-lg font-bold text-white hover:bg-brand-darker"
-        >
-          Faire une nouvelle demande
-        </button>
-      </div>
+      <Layout titre="Patient">
+        <div className="card p-6 text-center">
+          <p className="text-lg font-bold text-ink">Cette demande est introuvable.</p>
+          <p className="mt-1 text-muted">Elle a peut-être été faite depuis un autre compte.</p>
+          <Link to="/patient" className="btn btn-primary mt-5 w-full">
+            Faire une nouvelle demande
+          </Link>
+        </div>
+      </Layout>
     )
   }
 
-  const dispo = reponses.filter((r) => r.disponible).length
+  const ouverte = demande?.statut !== 'fermee'
+  const dispo = enrichies.filter((r) => r.disponible)
+  const meilleure = dispo[0]
 
   return (
-    <div>
-      <section className="card-enter rounded-2xl bg-white p-5 shadow-card">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-muted">Votre demande</p>
-          <LiveBadge />
+    <Layout titre="Ma demande">
+      <Link to="/patient" className="btn btn-ghost -ml-3 min-h-11 px-3 text-sm">
+        <ArrowLeftIcon className="size-4" />
+        Mes demandes
+      </Link>
+
+      <section className="card-enter card mt-2 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-muted">Vous cherchez</p>
+            <h1 className="mt-1 text-3xl leading-tight font-extrabold tracking-tight break-words text-ink">
+              {demande?.medicament ?? '…'}
+            </h1>
+          </div>
+          {ouverte ? <LiveBadge /> : <span className="badge badge-rupture shrink-0 text-xs">Clôturée</span>}
         </div>
-        <p className="mt-2 text-2xl font-extrabold tracking-tight text-ink">{demande?.medicament ?? '…'}</p>
-        {demande?.quartier && (
-          <p className="mt-1 flex items-center gap-1.5 text-muted">
-            <PinIcon className="size-4" /> {demande.quartier}
+        {demande && (
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+            {demande.quartier && (
+              <span className="flex items-center gap-1.5">
+                <PinIcon className="size-4" /> {demande.quartier}
+              </span>
+            )}
+            <span className="flex items-center gap-1.5">
+              <ClockIcon className="size-4" /> Envoyée {ilYa(demande.created_at, now)}
+            </span>
           </p>
         )}
 
-        <div className="mt-5 flex items-center gap-4 rounded-xl bg-brand-50 p-4">
-          <div className="radar relative size-10 shrink-0" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <i className="absolute inset-3 rounded-full bg-brand" />
+        {ouverte && (
+          <div className="mt-5 flex items-center gap-4 rounded-xl bg-brand-50 p-4" aria-live="polite">
+            <div className="radar relative size-10 shrink-0" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <i className="absolute inset-3 rounded-full bg-brand" />
+            </div>
+            <div>
+              <p className="font-bold text-brand-darker">
+                {reponses.length === 0
+                  ? 'Demande envoyée'
+                  : `${reponses.length} pharmacie${reponses.length > 1 ? 's ont' : ' a'} répondu`}
+              </p>
+              <p className="text-sm">
+                <span className="t-shimmer" data-text="Les pharmacies répondent…">
+                  Les pharmacies répondent…
+                </span>
+              </p>
+            </div>
           </div>
-          <div aria-live="polite">
-            <p className="font-bold text-brand-darker">Demande envoyée</p>
-            <p className="text-sm">
-              <span className="t-shimmer" data-text="Les pharmacies répondent…">
-                Les pharmacies répondent…
-              </span>
-            </p>
-          </div>
-        </div>
+        )}
       </section>
 
-      <div className="mt-8 flex items-baseline justify-between">
-        <h2 className="text-lg font-bold text-ink">Réponses</h2>
-        <p className="text-sm text-muted" aria-live="polite">
-          {reponses.length === 0
-            ? 'En attente'
-            : `${reponses.length} réponse${reponses.length > 1 ? 's' : ''} · ${dispo} disponible${dispo > 1 ? 's' : ''}`}
-        </p>
-      </div>
-
-      {reponses.length === 0 ? (
-        <div className="mt-3 rounded-2xl border-2 border-dashed border-line p-8 text-center text-muted">
-          Les réponses apparaîtront ici automatiquement, sans recharger la page.
-        </div>
-      ) : (
-        <ul className="mt-3 grid gap-3">
-          {reponses.map((r) => (
-            <li
-              key={r.id}
-              className={`card-enter rounded-2xl bg-white p-4 shadow-card ${nouveaux.has(r.id) ? 'card-new' : ''} ${r.disponible ? '' : 'opacity-80'}`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p data-nom className="text-lg leading-snug font-bold text-ink">
-                    {r.pharmacie_nom}
-                  </p>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted">
-                    <PinIcon className="size-4" /> {r.pharmacie_quartier}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3">
-                {r.disponible ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-sm font-bold text-brand-darker">
-                    <span className="size-2 rounded-full bg-brand" aria-hidden="true" />
-                    Disponible{r.prix ? ` · ${formatPrix(r.prix)}` : ''}
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-sm font-bold text-muted">
-                    <span className="size-2 rounded-full bg-muted/50" aria-hidden="true" />
-                    Pas en stock
-                  </span>
-                )}
-              </div>
-              {r.pharmacie_telephone && (
-                <a
-                  href={telHref(r.pharmacie_telephone)}
-                  className={`mt-4 flex h-12 items-center justify-center gap-2 rounded-xl font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-                    r.disponible
-                      ? 'bg-brand-dark text-white hover:bg-brand-darker'
-                      : 'border border-line text-ink hover:bg-canvas'
-                  }`}
-                >
-                  <PhoneIcon className="size-5" />
-                  Appeler
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
+      {meilleure && (
+        <section
+          className="card-enter mt-4 overflow-hidden rounded-2xl bg-brand-darker p-5 text-white"
+          aria-label="Meilleure option"
+        >
+          <p className="text-sm font-bold tracking-wide text-brand-100 uppercase">Meilleure option</p>
+          <div className="mt-2 flex items-end justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xl leading-snug font-extrabold">{meilleure.pharmacie_nom}</p>
+              <p className="text-white/80">
+                {meilleure.pharmacie_quartier}
+                {meilleure.distance !== null && ` · à ${formatDistance(meilleure.distance)}`}
+              </p>
+            </div>
+            {meilleure.prix && (
+              <p className="shrink-0 text-right text-3xl leading-none font-extrabold tracking-tight">
+                {new Intl.NumberFormat('fr-FR').format(meilleure.prix)}
+                <span className="ml-1 text-base font-bold text-white/80">MRU</span>
+              </p>
+            )}
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {meilleure.pharmacie_telephone && (
+              <a href={telHref(meilleure.pharmacie_telephone)} className="btn min-h-12 bg-white text-brand-darker hover:bg-brand-50">
+                <PhoneIcon className="size-5" />
+                Appeler
+              </a>
+            )}
+            {meilleure.position && (
+              <a
+                href={itineraireHref(meilleure.position)}
+                target="_blank"
+                rel="noreferrer"
+                className={`btn min-h-12 border border-white/30 text-white hover:bg-white/10 ${meilleure.pharmacie_telephone ? '' : 'col-span-2'}`}
+              >
+                <NavigationIcon className="size-5" />
+                Itinéraire
+              </a>
+            )}
+          </div>
+        </section>
       )}
 
-      <button
-        onClick={onNouvelle}
-        className="mt-8 flex h-14 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-white text-lg font-bold text-ink shadow-card transition-colors hover:border-brand hover:bg-brand-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
-      >
-        <PlusIcon className="size-5" />
-        Nouvelle demande
-      </button>
-    </div>
+      <section className="mt-8" aria-labelledby="titre-reponses">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="titre-reponses" className="text-lg font-extrabold text-ink">
+            Réponses
+          </h2>
+          <p className="text-sm text-muted" aria-live="polite">
+            {reponses.length === 0 ? 'En attente' : `${dispo.length} sur ${reponses.length} disponible${dispo.length > 1 ? 's' : ''}`}
+          </p>
+        </div>
+
+        {reperes.length > 1 && (
+          <Carte
+            className="mt-3"
+            reperes={reperes}
+            actif={actif}
+            onSelect={selectionner}
+            label="Carte des pharmacies qui ont répondu"
+          />
+        )}
+
+        {reponses.length === 0 ? (
+          <div className="mt-3 rounded-2xl border border-dashed border-line p-8 text-center text-muted">
+            Les réponses s’afficheront ici et sur la carte, sans recharger la page.
+          </div>
+        ) : (
+          <ul className="mt-3 grid gap-3">
+            {enrichies.map((r) => (
+              <li
+                key={r.id}
+                id={`reponse-${r.id}`}
+                className={`card-enter card p-4 transition-shadow ${nouveaux.has(r.id) ? 'card-new' : ''} ${actif === r.id ? 'ring-2 ring-brand' : ''}`}
+                onMouseEnter={() => setActif(r.id)}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p data-nom className={`text-lg leading-snug font-bold ${r.disponible ? 'text-ink' : 'text-muted'}`}>
+                      {r.pharmacie_nom}
+                    </p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted">
+                      <span className="flex items-center gap-1">
+                        <PinIcon className="size-4" /> {r.pharmacie_quartier}
+                      </span>
+                      {r.distance !== null && <span>à {formatDistance(r.distance)}</span>}
+                    </p>
+                  </div>
+                  {r.disponible ? (
+                    <span className="badge badge-dispo shrink-0">
+                      <CheckCircleIcon className="size-4" />
+                      Disponible{r.prix ? ` · ${formatPrix(r.prix)}` : ''}
+                    </span>
+                  ) : (
+                    <span className="badge badge-rupture shrink-0">Pas en stock</span>
+                  )}
+                </div>
+                {(r.pharmacie_telephone || r.position) && (
+                  <div className="mt-4 flex gap-2">
+                    {r.pharmacie_telephone && (
+                      <a
+                        href={telHref(r.pharmacie_telephone)}
+                        className={`btn flex-1 ${r.disponible ? 'btn-primary' : 'btn-secondary'}`}
+                      >
+                        <PhoneIcon className="size-5" />
+                        Appeler
+                      </a>
+                    )}
+                    {r.position && (
+                      <a
+                        href={itineraireHref(r.position)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-secondary"
+                        aria-label={`Itinéraire vers ${r.pharmacie_nom}`}
+                      >
+                        <NavigationIcon className="size-5" />
+                        <span className="hidden sm:inline">Itinéraire</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="mt-8 grid gap-3 sm:grid-cols-2">
+        <Link to="/patient" className="btn btn-secondary btn-lg">
+          Nouvelle demande
+        </Link>
+        {ouverte && (
+          <button type="button" onClick={cloturer} disabled={cloture} className="btn btn-ghost btn-lg">
+            <CheckCircleIcon className="size-5" />
+            {cloture ? 'Clôture…' : 'J’ai trouvé, clôturer'}
+          </button>
+        )}
+      </div>
+    </Layout>
   )
 }
