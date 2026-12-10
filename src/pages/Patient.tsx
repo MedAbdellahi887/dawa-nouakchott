@@ -285,6 +285,52 @@ function trier(reponses: ReponseEnrichie[]): ReponseEnrichie[] {
   })
 }
 
+/** Position actuelle du patient, suivie en direct tant que la page est ouverte. */
+function usePositionActuelle() {
+  const [position, setPosition] = useState<Point | null>(null)
+  const [etat, setEtat] = useState<'idle' | 'recherche' | 'ok' | 'refus'>('idle')
+  const suivi = useRef<number | null>(null)
+
+  const suivre = useCallback(() => {
+    if (!('geolocation' in navigator)) {
+      setEtat('refus')
+      return
+    }
+    if (suivi.current !== null) return
+    setEtat('recherche')
+    suivi.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        setPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+        setEtat('ok')
+      },
+      (err) => {
+        // Un délai dépassé n'arrête pas le suivi ; un refus, si
+        if (err.code !== err.PERMISSION_DENIED) return
+        setEtat('refus')
+        if (suivi.current !== null) navigator.geolocation.clearWatch(suivi.current)
+        suivi.current = null
+      },
+      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 20_000 },
+    )
+  }, [])
+
+  useEffect(() => {
+    // Déjà autorisée : on suit sans redemander. Sinon, le patient appuie sur le bouton.
+    navigator.permissions
+      ?.query({ name: 'geolocation' })
+      .then((s) => {
+        if (s.state === 'granted') suivre()
+      })
+      .catch(() => {})
+    return () => {
+      if (suivi.current !== null) navigator.geolocation.clearWatch(suivi.current)
+      suivi.current = null
+    }
+  }, [suivre])
+
+  return { position, etat, suivre }
+}
+
 export function PatientDemande() {
   const { id = '' } = useParams()
   const [demande, setDemande] = useState<Demande | null>(null)
@@ -298,6 +344,7 @@ export function PatientDemande() {
   const connus = useRef<Set<string>>(new Set())
   const now = useMaintenant()
   const { notifier } = useToast()
+  const actuelle = usePositionActuelle()
 
   const chargerReponses = useCallback(async () => {
     const { data } = await supabase.from('reponses_detail').select('*').eq('demande_id', id)
@@ -360,10 +407,12 @@ export function PatientDemande() {
     }
   }, [id, chargerReponses])
 
-  const moi = useMemo(
+  // Lieu de la demande, remplacé par la position actuelle dès qu'elle est connue
+  const lieuDemande = useMemo(
     () => (demande ? (point(demande.latitude, demande.longitude) ?? centreQuartier(demande.quartier)) : null),
     [demande],
   )
+  const moi = actuelle.position ?? lieuDemande
 
   const enrichies: ReponseEnrichie[] = useMemo(
     () =>
@@ -378,19 +427,28 @@ export function PatientDemande() {
 
   const reperes: Repere[] = useMemo(() => {
     const liste: Repere[] = []
-    if (moi) liste.push({ id: 'moi', ...moi, type: 'moi', titre: 'Votre position' })
+    if (moi) {
+      liste.push({ id: 'moi', ...moi, type: 'moi', titre: actuelle.position ? 'Votre position actuelle' : 'Lieu de votre demande' })
+    }
+    // Seules les pharmacies qui ont confirmé l'avoir en stock, avec leur prix
     for (const r of enrichies) {
-      if (!r.position) continue
+      if (!r.position || !r.disponible) continue
       liste.push({
         id: r.id,
         ...r.position,
-        type: r.disponible ? 'dispo' : 'rupture',
-        label: r.disponible && r.prix ? formatPrix(r.prix) : undefined,
-        titre: `${r.pharmacie_nom}, ${r.disponible ? 'disponible' : 'pas en stock'}`,
+        type: 'dispo',
+        label: r.prix ? formatPrix(r.prix) : 'En stock',
+        titre: `${r.pharmacie_nom}, en stock${r.prix ? `, ${formatPrix(r.prix)}` : ''}`,
       })
     }
     return liste
-  }, [enrichies, moi])
+  }, [enrichies, moi, actuelle.position])
+
+  // Recadre quand une pharmacie confirme ou quand la position actuelle arrive, pas à chaque pas
+  const cadrage = `${reperes
+    .filter((r) => r.id !== 'moi')
+    .map((r) => r.id)
+    .join('|')}:${actuelle.position ? 'actuelle' : 'demande'}`
 
   function selectionner(rid: string) {
     if (rid === 'moi') return
@@ -530,14 +588,42 @@ export function PatientDemande() {
           </p>
         </div>
 
-        {reperes.length > 1 && (
-          <Carte
-            className="mt-3"
-            reperes={reperes}
-            actif={actif}
-            onSelect={selectionner}
-            label="Carte des pharmacies qui ont répondu"
-          />
+        {moi && (
+          <div className="mt-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <p className="flex items-center gap-2 text-sm text-muted" aria-live="polite">
+                <span className="relative flex size-3 shrink-0 rounded-full bg-me" aria-hidden="true" />
+                {actuelle.position
+                  ? 'Votre position actuelle, suivie en direct'
+                  : actuelle.etat === 'refus'
+                    ? 'Position refusée : lieu de votre demande'
+                    : 'Lieu de votre demande'}
+              </p>
+              {!actuelle.position && actuelle.etat !== 'refus' && (
+                <button
+                  type="button"
+                  className="btn btn-secondary min-h-11 px-4 text-sm"
+                  onClick={actuelle.suivre}
+                  disabled={actuelle.etat === 'recherche'}
+                >
+                  <LocateIcon className="size-4" />
+                  {actuelle.etat === 'recherche' ? 'Localisation…' : 'Afficher ma position actuelle'}
+                </button>
+              )}
+            </div>
+            <Carte
+              reperes={reperes}
+              actif={actif}
+              onSelect={selectionner}
+              cadrage={cadrage}
+              label="Carte des pharmacies qui ont confirmé avoir le médicament, avec leur prix et votre position"
+            />
+            {dispo.length === 0 && (
+              <p className="mt-2 text-sm text-muted">
+                Aucune pharmacie n’a encore confirmé. Celles qui l’ont en stock apparaîtront sur la carte avec leur prix.
+              </p>
+            )}
+          </div>
         )}
 
         {reponses.length === 0 ? (

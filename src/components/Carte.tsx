@@ -29,9 +29,10 @@ function icone(r: Repere, actif: boolean): L.DivIcon {
   return L.divIcon({ html: `<span class="${classes}">${CROSS_SVG}${texte}</span>`, className: 'pin-wrap', iconSize: [0, 0] })
 }
 
-function Cadrage({ points, zoomMax }: { points: Point[]; zoomMax: number }) {
+function Cadrage({ points, zoomMax, cle: cleImposee }: { points: Point[]; zoomMax: number; cle?: string }) {
   const map = useMap()
-  const cle = points.map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join('|')
+  // La clé décide quand recadrer : par défaut à chaque changement de point
+  const cle = cleImposee ?? points.map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join('|')
   useEffect(() => {
     if (points.length === 0) return
     if (points.length === 1) {
@@ -67,6 +68,7 @@ export function Carte({
   zoomMax = 15,
   className = '',
   label,
+  cadrage,
 }: {
   reperes: Repere[]
   actif?: string | null
@@ -77,6 +79,8 @@ export function Carte({
   className?: string
   /** Description de la carte pour les lecteurs d'écran. */
   label: string
+  /** Recadre seulement quand cette clé change (ex. : pas à chaque mouvement du patient). */
+  cadrage?: string
 }) {
   const points = useMemo(() => reperes.map(({ lat, lng }) => ({ lat, lng })), [reperes])
 
@@ -106,7 +110,7 @@ export function Carte({
             eventHandlers={onSelect ? { click: () => onSelect(r.id) } : undefined}
           />
         ))}
-        <Cadrage points={points} zoomMax={zoomMax} />
+        <Cadrage points={points} zoomMax={zoomMax} cle={cadrage} />
         {onChoisir && <Selection onChoisir={onChoisir} />}
       </MapContainer>
     </div>
