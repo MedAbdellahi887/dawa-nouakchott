@@ -4,6 +4,7 @@ import type { Repere } from '../components/Carte'
 import { Carte } from '../components/CarteLazy'
 import { Segmented, LangueToggle, ThemeToggle } from '../components/effets'
 import { Chargement, Logo } from '../components/Layout'
+import { Photo } from '../components/Photo'
 import { CheckCircleIcon, EyeIcon, EyeOffIcon, PinIcon, PlusIcon, SearchIcon, StoreIcon } from '../components/icons'
 import { espaceDe, useAuth } from '../lib/auth'
 import { centreQuartier, QUARTIERS, type Point, nomQuartier } from '../lib/format'
@@ -27,7 +28,14 @@ export default function Connexion() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="relative hidden overflow-hidden bg-deep p-12 text-white lg:flex lg:flex-col">
+      <aside className="relative isolate hidden overflow-hidden bg-deep p-12 text-white lg:flex lg:flex-col">
+        <Photo
+          nom="comprimes-noir"
+          sizes="45vw"
+          alt=""
+          className="absolute inset-0 -z-10 size-full object-cover opacity-35"
+        />
+        <div aria-hidden="true" className="voile-deep absolute inset-0 -z-10" />
         <Link to="/" className="inline-flex w-fit rounded-lg focus-visible:outline-3 focus-visible:outline-white" aria-label={tr('Dawa, accueil', 'دواء، الرئيسية')}>
           <Logo size="lg" inverse />
         </Link>

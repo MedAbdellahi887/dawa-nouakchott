@@ -144,6 +144,9 @@
   --radar-delay-1: 800ms;
   --radar-delay-2: 1600ms;
   --radius-full: 9999px;
+  --radius-photo: 1.75rem;
+  --photo-zoom: 1.025;
+  --m-photo: 450ms;
   --halo-width: 3px;
   --border-strong: 2px;
   --hairline: 1px;
@@ -637,6 +640,46 @@ html.theme-wipe::view-transition-new(root) {
   100% { transform: scale(1.6); opacity: 0; }
 }
 
+/* Photographies : cadre arrondi, léger zoom au survol (UI/UX Pro Max : images WebP, espace réservé) */
+.photo-cadre {
+  overflow: hidden;
+  border-radius: var(--radius-photo);
+  background-color: var(--c-surface-2);
+  box-shadow: var(--shadow-card);
+  isolation: isolate;
+}
+.photo-cadre::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c-ink) 8%, transparent);
+  pointer-events: none;
+}
+.photo-cadre--sombre { background-color: color-mix(in oklab, white 8%, transparent); }
+.photo-cadre .photo {
+  transition: scale var(--m-photo) var(--m-ease-enter);
+}
+@media (hover: hover) {
+  .photo-cadre:hover .photo { scale: var(--photo-zoom); }
+}
+/* En sombre, les photos baissent un peu pour ne pas éblouir */
+[data-theme='dark'] .photo { filter: brightness(0.88) saturate(0.95); }
+
+/* Voile sur une photo en fond de panneau vert : le texte blanc reste lisible */
+.voile-deep {
+  background: linear-gradient(160deg, color-mix(in oklab, var(--c-deep) 70%, transparent), var(--c-deep) 75%);
+}
+
+/* Surtitre de section */
+.kicker {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-brand-ink);
+}
+
 /* Halo d'ambiance derrière le héros */
 .aura {
   background:
@@ -803,6 +846,7 @@ div.leaflet-container {
     stroke-dashoffset: 0 !important;
   }
   .radar span:first-child { opacity: 0.4; }
+  .photo-cadre:hover .photo { scale: 1; }
   .pin,
   .lift,
   .t-icon-swap .t-icon,

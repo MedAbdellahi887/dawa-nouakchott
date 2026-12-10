@@ -4,6 +4,7 @@ import type { Repere } from '../components/Carte'
 import { Carte } from '../components/CarteLazy'
 import { CounterRolls, Segmented, LangueToggle, ThemeToggle } from '../components/effets'
 import { MenuCompte, Logo } from '../components/Layout'
+import { CREDITS, Photo } from '../components/Photo'
 import { EcranPatient, EcranPharmacie } from '../components/Vitrine'
 import { ArrowRightIcon, CheckCircleIcon, InboxIcon, MapIcon, PhoneIcon, SearchIcon, StoreIcon } from '../components/icons'
 import { espaceDe, useAuth } from '../lib/auth'
@@ -110,15 +111,73 @@ export default function Home() {
                 </Link>
               </p>
             </div>
+            <figure className="photo-cadre hero-item relative mt-8 aspect-[16/9] lg:hidden" style={{ ['--i' as string]: 3 }}>
+              <Photo
+                nom="pharmacie-rayons"
+                sizes="100vw"
+                alt={tr('Rayons d’une pharmacie, avec des boîtes de médicaments sur des étagères en bois', 'رفوف صيدلية عليها علب أدوية على رفوف خشبية')}
+                className="size-full object-cover"
+              />
+            </figure>
           </div>
 
-          <div className="hero-visual hidden min-w-0 lg:block">
-            <EcranPatient />
+          <div className="hero-visual relative hidden min-w-0 py-6 lg:block">
+            <figure className="photo-cadre absolute inset-y-0 end-0 w-[74%]">
+              <Photo
+                nom="pharmacie-rayons"
+                prioritaire
+                sizes="(min-width: 64rem) 34vw, 100vw"
+                alt={tr('Rayons d’une pharmacie, avec des boîtes de médicaments sur des étagères en bois', 'رفوف صيدلية عليها علب أدوية على رفوف خشبية')}
+                className="size-full object-cover"
+              />
+            </figure>
+            <div className="relative w-fit">
+              <EcranPatient />
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 2. La carte en direct, avec le moment counter-rolls */}
+      {/* 2. Le problème : Nouakchott, et le tour des pharmacies */}
+      <section aria-labelledby="ville-h" className="ecran flex items-center border-t border-line/60">
+        <div className="wrap grid gap-10 py-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-16 lg:py-20">
+          <figure className="photo-cadre relative aspect-[4/3]">
+            <Photo
+              nom="nouakchott-vue-aerienne"
+              sizes="(min-width: 64rem) 52vw, 100vw"
+              alt={tr('Nouakchott vue du ciel : les quartiers, les grandes avenues et une palmeraie', 'نواكشوط من الجو: الأحياء والشوارع الكبرى وواحة نخيل')}
+              className="size-full object-cover"
+            />
+          </figure>
+          <div>
+            <p className="kicker">{tr('Nouakchott', 'نواكشوط')}</p>
+            <h2 id="ville-h" className="mt-3 text-4xl leading-tight font-extrabold text-balance text-ink sm:text-5xl">
+              {tr('Fini le tour des pharmacies.', 'انتهى زمن التنقل بين الصيدليات.')}
+            </h2>
+            <p className="mt-5 max-w-prose text-lg text-pretty text-muted">
+              {tr('Un médicament introuvable, c\'est souvent des heures à passer d\'une pharmacie à l\'autre, de Tevragh Zeina à Arafat. Avec Dawa, une seule demande part vers toutes les pharmacies ouvertes.', 'دواء غير متوفر يعني غالبا ساعات من التنقل من صيدلية إلى أخرى، من تفرغ زينة إلى عرفات. مع دواء، يصل طلب واحد إلى كل الصيدليات المفتوحة.')}
+            </p>
+            <ul className="mt-8 grid gap-4">
+              {[
+                [tr('Une demande, plusieurs réponses', 'طلب واحد، ردود متعددة'), tr('Les pharmacies répondent en quelques minutes.', 'ترد الصيدليات في دقائق.')],
+                [tr('Le prix avant de vous déplacer', 'السعر قبل أن تتنقل'), tr('Comparez, puis allez à la plus proche ou la moins chère.', 'قارن، ثم اذهب إلى الأقرب أو الأرخص.')],
+              ].map(([titre, texte]) => (
+                <li key={titre} className="flex gap-4">
+                  <span className="mt-1 grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-ink">
+                    <CheckCircleIcon className="size-5" />
+                  </span>
+                  <span>
+                    <span className="block font-bold text-ink">{titre}</span>
+                    <span className="block text-muted">{texte}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. La carte en direct, avec le moment counter-rolls */}
       <section aria-labelledby="carte-h" className="ecran border-y border-line/60 bg-canvas">
         <div className="wrap grid gap-10 py-16 lg:py-20">
           <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
@@ -133,7 +192,7 @@ export default function Home() {
               ].map(({ valeur, legende }) => (
                 <div key={legende}>
                   <dt className="sr-only">{legende}</dt>
-                  <dd className="font-display text-3xl font-extrabold text-ink xs:text-4xl sm:text-5xl">
+                  <dd className="font-display text-2xl leading-tight font-extrabold text-ink xs:text-3xl sm:text-5xl">
                     {/* la clé relance le compteur quand le vrai chiffre arrive de la base */}
                     <CounterRolls key={valeur} value={valeur} />
                   </dd>
@@ -146,7 +205,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. Deux espaces : onglets, un clic change l'écran */}
+      {/* 4. Deux espaces : onglets, un clic change l'écran */}
       <section aria-labelledby="espaces-h">
         <div className="wrap grid gap-10 py-16 lg:py-20">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -187,9 +246,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 4. Clôture : la phrase, puis l'action */}
+      {/* 5. Clôture : la phrase, puis l'action */}
       <section aria-labelledby="fin-h" className="bg-deep text-white">
-        <div className="wrap grid justify-items-start gap-8 py-20 lg:py-28">
+        <div className="wrap grid items-center gap-10 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:py-28">
+          <div className="grid justify-items-start gap-8">
           <div>
             <p className="text-sm font-bold tracking-widest text-brand-100 uppercase">{tr('Pharmaciens', 'الصيادلة')}</p>
             <h2 id="fin-h" className="mt-3 max-w-3xl text-4xl leading-tight font-extrabold text-balance sm:text-6xl">
@@ -201,6 +261,15 @@ export default function Home() {
             {tr('Inscrire ma pharmacie', 'سجّل صيدليتي')}
             <ArrowRightIcon className="m-arrow size-5 rtl:-scale-x-100" />
           </Link>
+          </div>
+          <figure className="photo-cadre photo-cadre--sombre relative aspect-[4/3]">
+            <Photo
+              nom="preparateur"
+              sizes="(min-width: 64rem) 42vw, 100vw"
+              alt={tr('Un préparateur en pharmacie, en blouse et masque, prépare un médicament au mortier', 'محضّر صيدلي بالمعطف والكمامة يحضّر دواء في الهاون')}
+              className="size-full object-cover"
+            />
+          </figure>
         </div>
       </section>
       </main>
@@ -211,6 +280,18 @@ export default function Home() {
             <span className="font-bold text-ink">{tr('Dawa', 'دواء')}</span> {tr('(دواء) veut dire « médicament ».', 'تعني «الدواء».')}
           </p>
           <p>{tr('Démo réalisée pour un hackathon. Pharmacies et positions fictives. Carte : OpenStreetMap.', 'نسخة تجريبية لهاكاثون. الصيدليات والمواقع افتراضية. الخريطة: OpenStreetMap.')}</p>
+          <p>
+            {tr('Photos (Wikimedia Commons) : ', 'الصور (ويكيميديا كومنز): ')}
+            {CREDITS.map((c, i) => (
+              <span key={c.page}>
+                {i > 0 && ', '}
+                <a href={c.page} target="_blank" rel="noreferrer" className="link">
+                  {c.auteur}
+                </a>{' '}
+                ({c.licence})
+              </span>
+            ))}
+          </p>
         </div>
       </footer>
     </div>
