@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Vert santé Dawa */
+  --color-brand: #0F9D58;
+  --color-brand-dark: #0B7D46;
+  --color-brand-darker: #08653A;
+  --color-brand-50: #EAF6EF;
+  --color-brand-100: #D3EEDF;
+
+  /* Neutres */
+  --color-ink: #1F2933;
+  --color-muted: #5B6670;
+  --color-line: #E4E8E6;
+  --color-canvas: #F6F8F7;
+
+  /* Erreur */
+  --color-danger: #B42318;
+  --color-danger-50: #FDEDEC;
+
+  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 6px 20px -8px rgb(16 24 20 / 0.10);
+}
+
+/* Motion tokens (transitions.dev) */
+:root {
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-very-slow: 500ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --distance-medium: 12px;
+  --blur-medium: 3px;
+  --duration-halo: 2400ms;
+  --duration-ping: 1800ms;
+  --radar-delay-1: 800ms;
+  --radar-delay-2: 1600ms;
+  --radius-full: 9999px;
+  --halo-width: 3px;
+  --border-strong: 2px;
+
+  --shimmer-dur: 2000ms;
+  --shimmer-base: #5B6670;
+  --shimmer-highlight: #0F9D58;
+  --shimmer-band: 400%;
+  --shimmer-ease: linear;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-canvas text-ink font-sans antialiased;
+}
+
+/* Arrivée d'une carte (temps réel) : rise + fade + cross-blur */
+.card-enter {
+  animation: card-enter var(--duration-very-slow) var(--ease-smooth-out) both;
+}
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-medium));
+    filter: blur(var(--blur-medium));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Halo vert sur une carte qui vient d'arriver */
+.card-new {
+  animation: card-new var(--duration-halo) var(--ease-smooth-out) both;
+}
+@keyframes card-new {
+  0%, 30% { box-shadow: 0 0 0 var(--halo-width) rgb(15 157 88 / 0.35), var(--shadow-card); }
+  100% { box-shadow: 0 0 0 0 rgb(15 157 88 / 0), var(--shadow-card); }
+}
+
+/* Pastille "en direct" */
+.live-dot {
+  position: relative;
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+  background: currentColor;
+  animation: live-ping var(--duration-ping) var(--ease-smooth-out) infinite;
+}
+@keyframes live-ping {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* Shimmer text (transitions.dev #15) */
+.t-shimmer {
+  position: relative;
+  display: inline-block;
+  color: var(--shimmer-base);
+}
+.t-shimmer::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    90deg,
+    transparent          0%,
+    transparent         40%,
+    var(--shimmer-highlight) 50%,
+    transparent         60%,
+    transparent        100%
+  );
+  background-size: var(--shimmer-band) 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: t-shimmer var(--shimmer-dur) var(--shimmer-ease) infinite;
+}
+@keyframes t-shimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: 0% 0; }
+}
+
+/* Radar d'attente */
+.radar span {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+  border: var(--border-strong) solid var(--color-brand);
+  animation: radar var(--duration-halo) var(--ease-smooth-out) infinite;
+  opacity: 0;
+}
+.radar span:nth-child(2) { animation-delay: var(--radar-delay-1); }
+.radar span:nth-child(3) { animation-delay: var(--radar-delay-2); }
+@keyframes radar {
+  0% { transform: scale(0.4); opacity: 0.7; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-shimmer::before { animation: none !important; }
+  .card-enter,
+  .card-new,
+  .live-dot::after,
+  .radar span {
+    animation: none !important;
+  }
+  .radar span:first-child { opacity: 0.4; }
+}
