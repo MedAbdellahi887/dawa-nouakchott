@@ -1,0 +1,100 @@
+{
+ "id": "boite",
+ "made": "2026-12-10T04:25:41.594Z",
+ "px": 700,
+ "grounds": [
+  "light",
+  "dark"
+ ],
+ "colors": [
+  "vert",
+  "bleu",
+  "rouge",
+  "orange",
+  "jaune"
+ ],
+ "variants": {
+  "three-quarter": {
+   "view": "three-quarter",
+   "scene": null,
+   "off": false,
+   "grounds": [
+    "light",
+    "dark"
+   ],
+   "stills": {
+    "light": {
+     "vert": {
+      "file": "stills/boite-three-quarter-vert.webp",
+      "half": "stills/boite-three-quarter-vert-half.webp",
+      "w": 599,
+      "h": 713
+     },
+     "bleu": {
+      "file": "stills/boite-three-quarter-bleu.webp",
+      "half": "stills/boite-three-quarter-bleu-half.webp",
+      "w": 599,
+      "h": 713
+     },
+     "rouge": {
+      "file": "stills/boite-three-quarter-rouge.webp",
+      "half": "stills/boite-three-quarter-rouge-half.webp",
+      "w": 599,
+      "h": 713
+     },
+     "orange": {
+      "file": "stills/boite-three-quarter-orange.webp",
+      "half": "stills/boite-three-quarter-orange-half.webp",
+      "w": 599,
+      "h": 713
+     },
+     "jaune": {
+      "file": "stills/boite-three-quarter-jaune.webp",
+      "half": "stills/boite-three-quarter-jaune-half.webp",
+      "w": 599,
+      "h": 713
+     }
+    },
+    "dark": {
+     "vert": {
+      "file": "stills/boite-three-quarter-vert-dark.webp",
+      "half": "stills/boite-three-quarter-vert-dark-half.webp",
+      "w": 599,
+      "h": 713
+     },
+     "bleu": {
+      "file": "stills/boite-three-quarter-bleu-dark.webp",
+      "half": "stills/boite-three-quarter-bleu-dark-half.webp",
+      "w": 599,
+      "h": 713
+     },
+     "rouge": {
+      "file": "stills/boite-three-quarter-rouge-dark.webp",
+      "half": "stills/boite-three-quarter-rouge-dark-half.webp",
+      "w": 599,
+      "h": 713
+     },
+     "orange": {
+      "file": "stills/boite-three-quarter-orange-dark.webp",
+      "half": "stills/boite-three-quarter-orange-dark-half.webp",
+      "w": 599,
+      "h": 713
+     },
+     "jaune": {
+      "file": "stills/boite-three-quarter-jaune-dark.webp",
+      "half": "stills/boite-three-quarter-jaune-dark-half.webp",
+      "w": 599,
+      "h": 713
+     }
+    }
+   },
+   "box": [
+    0.01,
+    0.0084,
+    0.99,
+    0.9916
+   ],
+   "px": 700
+  }
+ }
+}

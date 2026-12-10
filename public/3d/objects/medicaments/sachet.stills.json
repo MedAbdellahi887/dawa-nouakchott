@@ -1,0 +1,74 @@
+{
+ "id": "sachet",
+ "made": "2026-12-10T04:26:04.994Z",
+ "px": 700,
+ "grounds": [
+  "light",
+  "dark"
+ ],
+ "colors": [
+  "orange",
+  "bleu",
+  "vert"
+ ],
+ "variants": {
+  "three-quarter": {
+   "view": "three-quarter",
+   "scene": null,
+   "off": false,
+   "grounds": [
+    "light",
+    "dark"
+   ],
+   "stills": {
+    "light": {
+     "orange": {
+      "file": "stills/sachet-three-quarter-orange.webp",
+      "half": "stills/sachet-three-quarter-orange-half.webp",
+      "w": 689,
+      "h": 713
+     },
+     "bleu": {
+      "file": "stills/sachet-three-quarter-bleu.webp",
+      "half": "stills/sachet-three-quarter-bleu-half.webp",
+      "w": 689,
+      "h": 713
+     },
+     "vert": {
+      "file": "stills/sachet-three-quarter-vert.webp",
+      "half": "stills/sachet-three-quarter-vert-half.webp",
+      "w": 689,
+      "h": 713
+     }
+    },
+    "dark": {
+     "orange": {
+      "file": "stills/sachet-three-quarter-orange-dark.webp",
+      "half": "stills/sachet-three-quarter-orange-dark-half.webp",
+      "w": 689,
+      "h": 713
+     },
+     "bleu": {
+      "file": "stills/sachet-three-quarter-bleu-dark.webp",
+      "half": "stills/sachet-three-quarter-bleu-dark-half.webp",
+      "w": 689,
+      "h": 713
+     },
+     "vert": {
+      "file": "stills/sachet-three-quarter-vert-dark.webp",
+      "half": "stills/sachet-three-quarter-vert-dark-half.webp",
+      "w": 689,
+      "h": 713
+     }
+    }
+   },
+   "box": [
+    0.0087,
+    0.0084,
+    0.9826,
+    0.9888
+   ],
+   "px": 700
+  }
+ }
+}

@@ -1,0 +1,74 @@
+{
+ "id": "inhalateur",
+ "made": "2026-12-10T04:25:55.593Z",
+ "px": 700,
+ "grounds": [
+  "light",
+  "dark"
+ ],
+ "colors": [
+  "bleu",
+  "bordeaux",
+  "orange"
+ ],
+ "variants": {
+  "three-quarter": {
+   "view": "three-quarter",
+   "scene": null,
+   "off": false,
+   "grounds": [
+    "light",
+    "dark"
+   ],
+   "stills": {
+    "light": {
+     "bleu": {
+      "file": "stills/inhalateur-three-quarter-bleu.webp",
+      "half": "stills/inhalateur-three-quarter-bleu-half.webp",
+      "w": 387,
+      "h": 717
+     },
+     "bordeaux": {
+      "file": "stills/inhalateur-three-quarter-bordeaux.webp",
+      "half": "stills/inhalateur-three-quarter-bordeaux-half.webp",
+      "w": 387,
+      "h": 717
+     },
+     "orange": {
+      "file": "stills/inhalateur-three-quarter-orange.webp",
+      "half": "stills/inhalateur-three-quarter-orange-half.webp",
+      "w": 387,
+      "h": 717
+     }
+    },
+    "dark": {
+     "bleu": {
+      "file": "stills/inhalateur-three-quarter-bleu-dark.webp",
+      "half": "stills/inhalateur-three-quarter-bleu-dark-half.webp",
+      "w": 387,
+      "h": 717
+     },
+     "bordeaux": {
+      "file": "stills/inhalateur-three-quarter-bordeaux-dark.webp",
+      "half": "stills/inhalateur-three-quarter-bordeaux-dark-half.webp",
+      "w": 387,
+      "h": 717
+     },
+     "orange": {
+      "file": "stills/inhalateur-three-quarter-orange-dark.webp",
+      "half": "stills/inhalateur-three-quarter-orange-dark-half.webp",
+      "w": 387,
+      "h": 717
+     }
+    }
+   },
+   "box": [
+    0.0155,
+    0.0084,
+    0.9328,
+    0.9805
+   ],
+   "px": 700
+  }
+ }
+}

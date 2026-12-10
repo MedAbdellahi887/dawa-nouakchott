@@ -1,0 +1,74 @@
+{
+ "id": "stylo-insuline",
+ "made": "2026-12-10T04:26:00.604Z",
+ "px": 700,
+ "grounds": [
+  "light",
+  "dark"
+ ],
+ "colors": [
+  "orange",
+  "bleu",
+  "vert"
+ ],
+ "variants": {
+  "three-quarter": {
+   "view": "three-quarter",
+   "scene": null,
+   "off": false,
+   "grounds": [
+    "light",
+    "dark"
+   ],
+   "stills": {
+    "light": {
+     "orange": {
+      "file": "stills/stylo-insuline-three-quarter-orange.webp",
+      "half": "stills/stylo-insuline-three-quarter-orange-half.webp",
+      "w": 745,
+      "h": 228
+     },
+     "bleu": {
+      "file": "stills/stylo-insuline-three-quarter-bleu.webp",
+      "half": "stills/stylo-insuline-three-quarter-bleu-half.webp",
+      "w": 745,
+      "h": 228
+     },
+     "vert": {
+      "file": "stills/stylo-insuline-three-quarter-vert.webp",
+      "half": "stills/stylo-insuline-three-quarter-vert-half.webp",
+      "w": 745,
+      "h": 228
+     }
+    },
+    "dark": {
+     "orange": {
+      "file": "stills/stylo-insuline-three-quarter-orange-dark.webp",
+      "half": "stills/stylo-insuline-three-quarter-orange-dark-half.webp",
+      "w": 745,
+      "h": 228
+     },
+     "bleu": {
+      "file": "stills/stylo-insuline-three-quarter-bleu-dark.webp",
+      "half": "stills/stylo-insuline-three-quarter-bleu-dark-half.webp",
+      "w": 745,
+      "h": 228
+     },
+     "vert": {
+      "file": "stills/stylo-insuline-three-quarter-vert-dark.webp",
+      "half": "stills/stylo-insuline-three-quarter-vert-dark-half.webp",
+      "w": 745,
+      "h": 228
+     }
+    }
+   },
+   "box": [
+    0.0081,
+    0.0263,
+    0.9544,
+    0.8991
+   ],
+   "px": 700
+  }
+ }
+}

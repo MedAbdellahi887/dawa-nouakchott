@@ -4,6 +4,7 @@ import type { Repere } from '../components/Carte'
 import { Carte } from '../components/CarteLazy'
 import { AnimatedNumber, useToast, vibrer } from '../components/effets'
 import { Layout, LiveBadge } from '../components/Layout'
+import { Medicament3D } from '../components/Medicament3D'
 import {
   ArrowLeftIcon,
   CheckCircleIcon,
@@ -17,6 +18,7 @@ import {
   SearchIcon,
 } from '../components/icons'
 import { useAuth } from '../lib/auth'
+import { renduDe } from '../lib/medicaments'
 import {
   centreQuartier,
   distanceKm,
@@ -141,6 +143,17 @@ function NouvelleDemande() {
             aria-invalid={(erreur !== null && !medicament.trim()) || undefined}
           />
         </div>
+        {medicament.trim().length >= 3 && (
+          <div className="mt-3 flex items-center gap-3 rounded-xl bg-surface-2 p-2 pr-4" aria-live="polite">
+            <Medicament3D nom={medicament} className="size-14 shrink-0" />
+            <p className="min-w-0 text-sm">
+              <span className="block font-semibold text-ink">{renduDe(medicament).forme}</span>
+              <span className="block text-muted">
+                {renduDe(medicament).reconnu ? 'Forme reconnue' : 'Forme non reconnue : modèle par défaut'}
+              </span>
+            </p>
+          </div>
+        )}
       </div>
 
       <fieldset>
@@ -243,10 +256,13 @@ function MesDemandes() {
                   to={`/patient/demande/${d.id}`}
                   className="card lift flex items-center gap-4 p-4 hover:border-brand/50 focus-visible:outline-3 focus-visible:outline-brand"
                 >
-                  <span
-                    className={`grid size-11 shrink-0 place-items-center rounded-xl ${dispo ? 'bg-brand-50 text-brand-ink' : 'bg-surface-2 text-muted'}`}
-                  >
-                    {dispo ? <CheckCircleIcon className="size-6" /> : <ClockIcon className="size-6" />}
+                  <span className="relative shrink-0">
+                    <Medicament3D nom={d.medicament} className="size-14" />
+                    <span
+                      className={`absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full ring-2 ring-surface ${dispo ? 'bg-brand-50 text-brand-ink' : 'bg-surface-2 text-muted'}`}
+                    >
+                      {dispo ? <CheckCircleIcon className="size-4" /> : <ClockIcon className="size-4" />}
+                    </span>
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold text-ink">{d.medicament}</span>
@@ -490,7 +506,8 @@ export function PatientDemande() {
 
       <section className="card-enter card mt-2 p-5">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
+          {demande && <Medicament3D nom={demande.medicament} vivant className="size-24 shrink-0 sm:size-32" />}
+          <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-muted">Vous cherchez</p>
             <h1 className="mt-1 text-3xl leading-tight font-extrabold tracking-tight break-words text-ink">
               {demande?.medicament ?? '…'}

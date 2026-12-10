@@ -1,0 +1,100 @@
+{
+ "id": "sirop",
+ "made": "2026-12-10T04:25:49.472Z",
+ "px": 700,
+ "grounds": [
+  "light",
+  "dark"
+ ],
+ "colors": [
+  "vert",
+  "bleu",
+  "rouge",
+  "orange",
+  "jaune"
+ ],
+ "variants": {
+  "three-quarter": {
+   "view": "three-quarter",
+   "scene": null,
+   "off": false,
+   "grounds": [
+    "light",
+    "dark"
+   ],
+   "stills": {
+    "light": {
+     "vert": {
+      "file": "stills/sirop-three-quarter-vert.webp",
+      "half": "stills/sirop-three-quarter-vert-half.webp",
+      "w": 400,
+      "h": 735
+     },
+     "bleu": {
+      "file": "stills/sirop-three-quarter-bleu.webp",
+      "half": "stills/sirop-three-quarter-bleu-half.webp",
+      "w": 400,
+      "h": 735
+     },
+     "rouge": {
+      "file": "stills/sirop-three-quarter-rouge.webp",
+      "half": "stills/sirop-three-quarter-rouge-half.webp",
+      "w": 400,
+      "h": 735
+     },
+     "orange": {
+      "file": "stills/sirop-three-quarter-orange.webp",
+      "half": "stills/sirop-three-quarter-orange-half.webp",
+      "w": 400,
+      "h": 735
+     },
+     "jaune": {
+      "file": "stills/sirop-three-quarter-jaune.webp",
+      "half": "stills/sirop-three-quarter-jaune-half.webp",
+      "w": 400,
+      "h": 735
+     }
+    },
+    "dark": {
+     "vert": {
+      "file": "stills/sirop-three-quarter-vert-dark.webp",
+      "half": "stills/sirop-three-quarter-vert-dark-half.webp",
+      "w": 400,
+      "h": 735
+     },
+     "bleu": {
+      "file": "stills/sirop-three-quarter-bleu-dark.webp",
+      "half": "stills/sirop-three-quarter-bleu-dark-half.webp",
+      "w": 400,
+      "h": 735
+     },
+     "rouge": {
+      "file": "stills/sirop-three-quarter-rouge-dark.webp",
+      "half": "stills/sirop-three-quarter-rouge-dark-half.webp",
+      "w": 400,
+      "h": 735
+     },
+     "orange": {
+      "file": "stills/sirop-three-quarter-orange-dark.webp",
+      "half": "stills/sirop-three-quarter-orange-dark-half.webp",
+      "w": 400,
+      "h": 735
+     },
+     "jaune": {
+      "file": "stills/sirop-three-quarter-jaune-dark.webp",
+      "half": "stills/sirop-three-quarter-jaune-dark-half.webp",
+      "w": 400,
+      "h": 735
+     }
+    }
+   },
+   "box": [
+    0.04,
+    0.0082,
+    0.92,
+    0.9687
+   ],
+   "px": 700
+  }
+ }
+}
