@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react'
-import { CrossIcon } from './icons'
+import { SYMBOLE, SYMBOLE_VIEWBOX } from './marque'
 
 const CLE = 'dawa-recharge'
 
@@ -45,9 +45,9 @@ export class LimiteErreur extends Component<{ children: ReactNode }, Etat> {
     return (
       <main className="grid min-h-dvh place-items-center bg-canvas px-5">
         <div className="card w-full max-w-md p-8 text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-dark text-white">
-            <CrossIcon className="size-6" />
-          </span>
+          <svg viewBox={SYMBOLE_VIEWBOX} className="logo-symbole mx-auto size-12" aria-hidden="true">
+            <path fillRule="evenodd" d={SYMBOLE} />
+          </svg>
           <h1 className="mt-5 text-2xl font-extrabold text-ink">
             {miseAJour ? 'Dawa vient d’être mis à jour' : 'Un problème est survenu'}
           </h1>

@@ -17,17 +17,31 @@ function themeSysteme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-function appliquer(theme: Theme, animer: boolean) {
+function poser(theme: Theme) {
   const html = document.documentElement
-  if (animer) {
-    html.classList.add('theme-transition')
-    window.setTimeout(() => html.classList.remove('theme-transition'), 400)
-  }
   html.dataset.theme = theme
   // La barre du navigateur prend la couleur du fond, lue dans le jeton --c-canvas
   const fond = getComputedStyle(html).getPropertyValue('--c-canvas').trim()
   if (fond) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fond)
   window.dispatchEvent(new CustomEvent('dawa-theme', { detail: theme }))
+}
+
+function appliquer(theme: Theme, animer: boolean) {
+  const html = document.documentElement
+  const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!animer || reduit) return poser(theme)
+
+  // Le nouveau thème descend du haut de l'écran (voir ::view-transition-new dans index.css)
+  if ('startViewTransition' in document) {
+    html.classList.add('theme-wipe')
+    const t = document.startViewTransition(() => poser(theme))
+    t.finished.finally(() => html.classList.remove('theme-wipe'))
+    return
+  }
+  // Navigateurs sans View Transitions : fondu des couleurs
+  html.classList.add('theme-transition')
+  window.setTimeout(() => html.classList.remove('theme-transition'), 400)
+  poser(theme)
 }
 
 /** Thème courant + bascule. Suit le système tant que l'utilisateur n'a rien choisi. */

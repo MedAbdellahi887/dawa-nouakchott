@@ -74,6 +74,7 @@
   --c-glow: rgb(5 150 105 / 0.35);
   --shadow-glow: 0 10px 28px -10px var(--c-glow);
   --c-field: #F6FAF8;
+  --c-logo: #047857;
   --shadow-inset: inset 0 1px 2px rgb(6 78 59 / 0.06);
   --c-map-filter: saturate(0.5) hue-rotate(-8deg) contrast(0.95) brightness(1.04);
 
@@ -107,6 +108,7 @@
   --c-shadow-pop: 0 2px 8px rgb(0 0 0 / 0.45), 0 24px 48px -18px rgb(0 0 0 / 0.75);
   --c-glow: rgb(52 211 153 / 0.3);
   --c-field: #0F1B18;
+  --c-logo: #34D399;
   /* Inverse le fond OSM puis rétablit les teintes : carte sombre lisible */
   --c-map-filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.45);
 
@@ -137,7 +139,8 @@
 
   --duration-halo: 2400ms;
   --duration-ping: 1800ms;
-  --duration-shine: 900ms;
+  --duration-wipe: 850ms;
+  --ease-wipe: cubic-bezier(0.65, 0, 0.35, 1);
   --radar-delay-1: 800ms;
   --radar-delay-2: 1600ms;
   --radius-full: 9999px;
@@ -208,6 +211,23 @@ h3,
   transition-property: background-color, border-color, color, fill, box-shadow !important;
   transition-duration: var(--duration-medium) !important;
   transition-timing-function: var(--ease-in-out) !important;
+}
+
+/* Changement de thème : le nouveau thème balaie l'écran de haut en bas,
+   avec un bord adouci (View Transitions). L'ancien reste dessous, immobile. */
+html.theme-wipe::view-transition-old(root),
+html.theme-wipe::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.theme-wipe::view-transition-new(root) {
+  -webkit-mask: linear-gradient(to bottom, black 45%, transparent 55%) 0 100% / 100% 250% no-repeat;
+  mask: linear-gradient(to bottom, black 45%, transparent 55%) 0 100% / 100% 250% no-repeat;
+  animation: theme-wipe var(--duration-wipe) var(--ease-wipe) both;
+}
+@keyframes theme-wipe {
+  from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
 }
 
 /* =====================================================================
@@ -623,6 +643,10 @@ h3,
     radial-gradient(40% 50% at 80% 20%, color-mix(in oklab, var(--c-brand) 18%, transparent), transparent 70%),
     radial-gradient(35% 45% at 10% 90%, color-mix(in oklab, var(--c-brand) 10%, transparent), transparent 70%);
 }
+
+/* Logo : émeraude en clair, menthe en sombre, blanc sur un panneau vert */
+.logo-symbole { fill: var(--c-logo); }
+.logo-symbole--inverse { fill: white; }
 
 /* =====================================================================
    CARTE (Leaflet)

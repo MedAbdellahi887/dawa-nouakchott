@@ -1,0 +1,43 @@
+{
+  "brand": "Dawa",
+  "tagline": "Votre médicament, dans une pharmacie de Nouakchott",
+  "brief": "Une application qui met en relation patients et pharmacies à Nouakchott : une demande, des réponses en direct avec le prix et la distance. Le logo doit inspirer confiance, se lire à 16 px et garder le signe des pharmacies.",
+  "adjectives": [
+    "proche",
+    "rapide",
+    "fiable"
+  ],
+  "criteria": "Réussite : reconnaissable à 16 px, en une couleur, propre à Dawa et pas seulement une croix de plus.",
+  "industry": "health",
+  "nav": [
+    "Chercher",
+    "Pharmacies",
+    "Connexion"
+  ],
+  "brand_color": "#047857",
+  "greyscale": false,
+  "designer": "Dawa",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Dal",
+      "symbol": "dawa-symbole.svg",
+      "lockup": "dawa-horizontal.svg",
+      "symbol_on_tile": "dawa-symbole-tuile.svg",
+      "lockup_on_dark": "dawa-horizontal-blanc.svg",
+      "tile_color": "#047857",
+      "idea": "Le D de Dawa dont le creux est la croix de pharmacie.",
+      "rationale": [
+        "Le nom et le métier en une seule forme",
+        "Lisible à 16 px : favicon et icône d'application",
+        "Garde la croix, le signe que tout le monde reconnaît"
+      ]
+    }
+  ],
+  "recommendation": "Dal : la forme la plus propre à Dawa et la plus solide en petit.",
+  "next_steps": [
+    "Recherche de marques déposées",
+    "Déclinaisons pour les réseaux sociaux",
+    "Signalétique pour les pharmacies partenaires"
+  ]
+}

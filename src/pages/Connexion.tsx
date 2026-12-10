@@ -27,13 +27,8 @@ export default function Connexion() {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <aside className="relative hidden overflow-hidden bg-deep p-12 text-white lg:flex lg:flex-col">
-        <Link to="/" className="inline-flex w-fit items-center gap-2 rounded-lg focus-visible:outline-3 focus-visible:outline-white">
-          <span className="grid size-11 place-items-center rounded-xl bg-white text-forest">
-            <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
-              <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="currentColor" />
-            </svg>
-          </span>
-          <span className="text-3xl font-extrabold tracking-tight">Dawa</span>
+        <Link to="/" className="inline-flex w-fit rounded-lg focus-visible:outline-3 focus-visible:outline-white" aria-label="Dawa, accueil">
+          <Logo size="lg" inverse />
         </Link>
         <div className="mt-auto max-w-md">
           <p className="text-4xl leading-tight font-extrabold tracking-tight text-balance">

@@ -4,16 +4,21 @@ import { espaceDe, useAuth } from '../lib/auth'
 import { initiales } from '../lib/format'
 import type { Role } from '../lib/supabase'
 import { ThemeToggle } from './effets'
-import { CrossIcon, LogOutIcon } from './icons'
+import { LogOutIcon } from './icons'
+import { MOT, MOT_VIEWBOX, SYMBOLE, SYMBOLE_VIEWBOX } from './marque'
 
-export function Logo({ size = 'md' }: { size?: 'md' | 'lg' }) {
+/** Logo Dawa : le D dont le creux est la croix de pharmacie, puis le mot en tracés. */
+export function Logo({ size = 'md', inverse = false }: { size?: 'md' | 'lg'; inverse?: boolean }) {
   const lg = size === 'lg'
   return (
-    <span className="inline-flex items-center gap-2">
-      <span className={`grid place-items-center rounded-xl bg-brand text-white ${lg ? 'size-11' : 'size-9'}`}>
-        <CrossIcon className={lg ? 'size-6' : 'size-5'} />
-      </span>
-      <span className={`font-extrabold tracking-tight text-ink ${lg ? 'text-3xl' : 'text-xl'}`}>Dawa</span>
+    <span className={`inline-flex items-center ${lg ? 'gap-2.5' : 'gap-2'} ${inverse ? 'text-white' : 'text-ink'}`}>
+      <svg viewBox={SYMBOLE_VIEWBOX} className={`logo-symbole shrink-0 ${inverse ? 'logo-symbole--inverse' : ''} ${lg ? 'size-11' : 'size-9'}`} aria-hidden="true">
+        <path fillRule="evenodd" d={SYMBOLE} />
+      </svg>
+      <svg viewBox={MOT_VIEWBOX} className={`w-auto shrink-0 fill-current ${lg ? 'h-6' : 'h-5'}`} aria-hidden="true">
+        <path d={MOT} />
+      </svg>
+      <span className="sr-only">Dawa</span>
     </span>
   )
 }
