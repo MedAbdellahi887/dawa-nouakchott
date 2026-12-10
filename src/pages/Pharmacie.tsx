@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import type { Repere } from '../components/Carte'
 import { Carte } from '../components/CarteLazy'
 import { AnimatedNumber, Segmented, SuccessCheck, useToast, vibrer } from '../components/effets'
-import { Medicament3D } from '../components/Medicament3D'
 import { Layout, LiveBadge } from '../components/Layout'
 import { CheckIcon, ClockIcon, InboxIcon, ListIcon, MapIcon, PinIcon, PowerIcon, UserIcon } from '../components/icons'
 import { useAuth } from '../lib/auth'
@@ -430,8 +429,7 @@ function CarteDemande({
       className={`card-enter card lift flex flex-col p-5 ${nouvelle && !repondu ? 'card-new' : ''} ${active ? 'ring-2 ring-brand' : ''}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <Medicament3D nom={demande.medicament} className="size-14 shrink-0" />
-        <p className="min-w-0 flex-1 self-center text-2xl leading-tight font-extrabold tracking-tight break-words text-ink">{demande.medicament}</p>
+        <p className="min-w-0 text-2xl leading-tight font-extrabold tracking-tight break-words text-ink">{demande.medicament}</p>
         {nouvelle && !repondu && <span className="badge shrink-0 bg-brand-dark text-xs text-white">Nouveau</span>}
       </div>
       <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">

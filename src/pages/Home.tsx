@@ -52,7 +52,7 @@ export default function Home() {
   // Connecté : l'accueil public n'a plus d'intérêt, on va directement à son espace
   if (pret && profil) return <Navigate to={espaceDe(profil)} replace />
 
-  const lienPatient = '/connexion?mode=inscription&role=patient'
+  const lienPatient = '/patient'
   const lienPharmacie = '/connexion?mode=inscription&role=pharmacie'
 
   return (
@@ -126,7 +126,7 @@ export default function Home() {
               {[
                 { valeur: String(ouvertes || pharmacies.length || 0), legende: 'ouvertes maintenant' },
                 { valeur: String(QUARTIERS.length), legende: 'quartiers couverts' },
-                { valeur: '0 MRU', legende: 'pour le patient' },
+                { valeur: 'Gratuit', legende: 'pour le patient' },
               ].map(({ valeur, legende }) => (
                 <div key={legende}>
                   <dt className="sr-only">{legende}</dt>

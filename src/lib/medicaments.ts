@@ -1,4 +1,5 @@
-// Modèles 3D des médicaments (public/3d/objects/medicaments).
+// Modèles 3D des médicaments, construits dans Blender (design/3d/medicaments_blender.py) :
+// public/3d/medicaments/glb (modèles GLB) et public/3d/medicaments/images (rendus Cycles).
 // Chaque médicament courant en Mauritanie est rattaché à la forme sous laquelle il est le plus
 // souvent vendu, avec une couleur d'emballage. Les autres prennent le modèle par défaut.
 
@@ -20,18 +21,18 @@ const FORMES: Record<Modele, string> = {
   inhalateur: 'Inhalateur',
   'stylo-insuline': 'Stylo à insuline',
   sachet: 'Sachets de poudre',
-  tube: 'Tube de pommade',
+  tube: 'Tube de crème',
 }
 
-// Couleurs disponibles par modèle (les colourways des fichiers JSON)
+// Couleurs d'emballage fabriquées pour chaque modèle (la première sert par défaut)
 const COULEURS: Record<Modele, string[]> = {
   boite: ['vert', 'bleu', 'rouge', 'orange', 'jaune'],
-  gelules: ['vert', 'bleu', 'rouge', 'orange', 'jaune'],
-  sirop: ['vert', 'bleu', 'rouge', 'orange', 'jaune'],
-  inhalateur: ['bleu', 'bordeaux', 'orange'],
-  'stylo-insuline': ['orange', 'bleu', 'vert'],
-  sachet: ['orange', 'bleu', 'vert'],
-  tube: ['vert', 'bleu', 'rouge', 'orange', 'jaune'],
+  gelules: ['rouge', 'jaune', 'bleu'],
+  sirop: ['orange', 'rouge', 'vert'],
+  inhalateur: ['bleu', 'bordeaux'],
+  'stylo-insuline': ['orange', 'bleu'],
+  sachet: ['orange', 'bleu'],
+  tube: ['bleu', 'vert', 'rouge'],
 }
 
 type Regle = { mots: string[]; modele: Modele; couleur: string }
@@ -82,14 +83,19 @@ export function renduDe(nom: string): Rendu {
   return { modele: 'boite', couleur: 'vert', forme: FORMES.boite, reconnu: false }
 }
 
-const BASE = '/3d/objects/medicaments'
+const BASE = '/3d/medicaments'
 
-export function specDe(modele: Modele): string {
-  return `${BASE}/${modele}.json`
+function nomFichier(r: Rendu): string {
+  const couleur = COULEURS[r.modele].includes(r.couleur) ? r.couleur : COULEURS[r.modele][0]
+  return `${r.modele}-${couleur}`
 }
 
-/** Image pré-calculée du modèle (clair ou sombre). `demi` : version légère pour les vignettes. */
-export function imageDe(r: Rendu, sombre: boolean, demi = false): string {
-  const couleur = COULEURS[r.modele].includes(r.couleur) ? r.couleur : COULEURS[r.modele][0]
-  return `${BASE}/stills/${r.modele}-three-quarter-${couleur}${sombre ? '-dark' : ''}${demi ? '-half' : ''}.webp`
+/** Le modèle 3D (GLB) à afficher en direct. */
+export function glbDe(r: Rendu): string {
+  return `${BASE}/glb/${nomFichier(r)}.glb`
+}
+
+/** Rendu Cycles pré-calculé, fond transparent. `petit` : la vignette des listes. */
+export function imageDe(r: Rendu, petit = false): string {
+  return `${BASE}/images/${nomFichier(r)}${petit ? '-petit' : ''}.webp`
 }

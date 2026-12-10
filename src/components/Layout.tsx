@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { espaceDe, useAuth } from '../lib/auth'
 import { initiales } from '../lib/format'
-import type { Role } from '../lib/supabase'
+import { supabase, type Role } from '../lib/supabase'
 import { ThemeToggle } from './effets'
 import { LogOutIcon } from './icons'
 import { MOT, MOT_VIEWBOX, SYMBOLE, SYMBOLE_VIEWBOX } from './marque'
@@ -158,11 +158,25 @@ export function Chargement() {
 }
 
 /** Protège une route : connecté, et avec le bon rôle. */
+function ConnexionAnonyme() {
+  const location = useLocation()
+  const [echec, setEchec] = useState(false)
+  useEffect(() => {
+    supabase.auth.signInAnonymously({ options: { data: { role: 'patient' } } }).then(({ error }) => {
+      if (error) setEchec(true)
+    })
+  }, [])
+  if (echec) return <Navigate to={`/connexion?suite=${encodeURIComponent(location.pathname + location.search)}`} replace />
+  return <Chargement />
+}
+
 export function Protege({ role, children }: { role: Role; children: ReactNode }) {
   const { session, profil, pret, sortie } = useAuth()
   const location = useLocation()
   if (!pret) return <Chargement />
   if (sortie) return <Navigate to="/" replace />
+  // Le patient n'a pas besoin de compte : session anonyme
+  if (!session && role === 'patient') return <ConnexionAnonyme />
   if (!session || !profil) {
     return <Navigate to={`/connexion?suite=${encodeURIComponent(location.pathname + location.search)}`} replace />
   }
