@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { changerLangue, tr, useLangue } from '../lib/langue'
 import { useTheme } from '../lib/theme'
 import { CheckCircleIcon, MoonIcon, SunIcon, XIcon } from './icons'
 
@@ -21,14 +22,30 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     <button
       type="button"
       onClick={basculer}
-      aria-label={sombre ? 'Passer en mode clair' : 'Passer en mode sombre'}
-      title={sombre ? 'Mode clair' : 'Mode sombre'}
+      aria-label={sombre ? tr('Passer en mode clair', 'التبديل إلى الوضع الفاتح') : tr('Passer en mode sombre', 'التبديل إلى الوضع الداكن')}
+      title={sombre ? tr('Mode clair', 'الوضع الفاتح') : tr('Mode sombre', 'الوضع الداكن')}
       className={`grid size-11 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-3 focus-visible:outline-brand ${className}`}
     >
       <span className="t-icon-swap" data-state={sombre ? 'b' : 'a'}>
         <MoonIcon className="t-icon size-5" data-icon="a" />
         <SunIcon className="t-icon size-5" data-icon="b" />
       </span>
+    </button>
+  )
+}
+
+/** Bouton FR / عربي : montre la langue vers laquelle on passe. */
+export function LangueToggle() {
+  const ar = useLangue() === 'ar'
+  return (
+    <button
+      type="button"
+      onClick={() => changerLangue(ar ? 'fr' : 'ar')}
+      lang={ar ? 'fr' : 'ar'}
+      aria-label={ar ? 'Passer en français' : 'التبديل إلى العربية'}
+      className="grid min-h-11 min-w-11 place-items-center rounded-full px-2 text-sm font-bold text-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-3 focus-visible:outline-brand"
+    >
+      {ar ? 'FR' : 'عربي'}
     </button>
   )
 }
@@ -218,8 +235,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => fermer(t.id)}
-              aria-label="Fermer la notification"
-              className="-mt-1 -mr-1 grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-3 focus-visible:outline-brand"
+              aria-label={tr('Fermer la notification', 'إغلاق الإشعار')}
+              className="-mt-1 -me-1 grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-3 focus-visible:outline-brand"
             >
               <XIcon className="size-4" />
             </button>

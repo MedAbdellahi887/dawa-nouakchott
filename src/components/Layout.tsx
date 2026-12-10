@@ -3,9 +3,10 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { espaceDe, useAuth } from '../lib/auth'
 import { initiales } from '../lib/format'
 import { supabase, type Role } from '../lib/supabase'
-import { ThemeToggle } from './effets'
+import { LangueToggle, ThemeToggle } from './effets'
 import { LogOutIcon } from './icons'
 import { MOT, MOT_VIEWBOX, SYMBOLE, SYMBOLE_VIEWBOX } from './marque'
+import { tr } from '../lib/langue'
 
 /** Logo Dawa : le D dont le creux est la croix de pharmacie, puis le mot en tracés. */
 export function Logo({ size = 'md', inverse = false }: { size?: 'md' | 'lg'; inverse?: boolean }) {
@@ -45,7 +46,7 @@ export function MenuCompte() {
   if (!profil) {
     return (
       <Link to="/connexion" className="btn btn-secondary min-h-11 px-4 text-sm">
-        Se connecter
+        {tr('Se connecter', 'تسجيل الدخول')}
       </Link>
     )
   }
@@ -57,8 +58,8 @@ export function MenuCompte() {
         onClick={() => setOuvert((o) => !o)}
         aria-expanded={ouvert}
         aria-haspopup="menu"
-        aria-label={`Mon compte : ${profil.nom || "menu"}`}
-        className="flex min-h-11 items-center gap-2 rounded-full py-1 pr-3 pl-1 transition-colors hover:bg-surface-2 focus-visible:outline-3 focus-visible:outline-brand"
+        aria-label={tr(`Mon compte : ${profil.nom || 'menu'}`, `حسابي: ${profil.nom || 'القائمة'}`)}
+        className="flex min-h-11 items-center gap-2 rounded-full py-1 pe-3 ps-1 transition-colors hover:bg-surface-2 focus-visible:outline-3 focus-visible:outline-brand"
       >
         <span className="grid size-9 place-items-center rounded-full bg-brand-50 text-sm font-extrabold text-brand-ink">
           {initiales(profil.nom || '?')}
@@ -68,11 +69,11 @@ export function MenuCompte() {
       {ouvert && (
         <div
           role="menu"
-          className="card-enter absolute top-full right-0 z-20 mt-2 w-60 rounded-2xl border border-line bg-surface p-2 shadow-[var(--shadow-pop)]"
+          className="card-enter absolute top-full end-0 z-20 mt-2 w-60 rounded-2xl border border-line bg-surface p-2 shadow-[var(--shadow-pop)]"
         >
           <div className="px-3 py-2">
-            <p className="truncate font-bold text-ink">{profil.nom || 'Mon compte'}</p>
-            <p className="text-sm text-muted">{profil.role === 'pharmacie' ? 'Compte pharmacie' : 'Compte patient'}</p>
+            <p className="truncate font-bold text-ink">{profil.nom || tr('Mon compte', 'حسابي')}</p>
+            <p className="text-sm text-muted">{profil.role === 'pharmacie' ? tr('Compte pharmacie', 'حساب صيدلية') : tr('Compte patient', 'حساب مريض')}</p>
           </div>
           <div className="my-1 h-px bg-line" />
           <button
@@ -86,7 +87,7 @@ export function MenuCompte() {
             className="btn btn-danger-ghost min-h-11 w-full justify-start px-3"
           >
             <LogOutIcon className="size-5" />
-            Se déconnecter
+            {tr('Se déconnecter', 'تسجيل الخروج')}
           </button>
         </div>
       )}
@@ -112,16 +113,17 @@ export function Layout({
           <Link
             to={profil ? espaceDe(profil) : '/'}
             className="rounded-lg focus-visible:outline-3 focus-visible:outline-brand"
-            aria-label={profil ? 'Dawa, mon espace' : 'Dawa, accueil'}
+            aria-label={profil ? tr('Dawa, mon espace', 'دواء، مساحتي') : tr('Dawa, accueil', 'دواء، الرئيسية')}
           >
             <Logo />
           </Link>
           {titre && (
-            <span className="ml-1 hidden truncate border-l border-line pl-3 text-sm font-semibold text-muted xs:block">
+            <span className="ms-1 hidden truncate border-s border-line ps-3 text-sm font-semibold text-muted xs:block">
               {titre}
             </span>
           )}
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ms-auto flex items-center gap-1">
+            <LangueToggle />
             <ThemeToggle />
             <MenuCompte />
           </div>
@@ -136,7 +138,7 @@ export function LiveBadge() {
   return (
     <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold whitespace-nowrap text-brand-ink">
       <span className="live-dot size-2 rounded-full bg-brand text-brand" />
-      En direct
+      {tr('En direct', 'مباشر')}
     </span>
   )
 }
@@ -151,7 +153,7 @@ export function Chargement() {
           <span />
           <i className="absolute inset-4 rounded-full bg-brand" />
         </span>
-        Chargement…
+        {tr('Chargement…', 'جارٍ التحميل…')}
       </div>
     </div>
   )

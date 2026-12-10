@@ -15,8 +15,10 @@ import {
   PhoneIcon,
   PinIcon,
   SearchIcon,
+  ShareIcon,
 } from '../components/icons'
 import { useAuth } from '../lib/auth'
+import { nombre, tr } from '../lib/langue'
 import {
   centreQuartier,
   distanceKm,
@@ -27,6 +29,8 @@ import {
   point,
   QUARTIERS,
   telHref,
+  whatsappHref,
+  nomQuartier,
   type Point,
 } from '../lib/format'
 import { PHARMACIE_COLS, supabase, type Demande, type Pharmacie, type ReponseDetail } from '../lib/supabase'
@@ -56,10 +60,10 @@ export default function PatientAccueil() {
   if (ancienLien) return <Navigate to={`/patient/demande/${ancienLien}`} replace />
 
   return (
-    <Layout titre="Patient">
+    <Layout titre={tr('Patient', 'مريض')}>
       <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-balance text-ink sm:text-4xl">
-        {prenom ? `Bonjour ${prenom},` : 'Bonjour,'}
-        <span className="block text-muted">quel médicament cherchez-vous ?</span>
+        {prenom ? tr(`Bonjour ${prenom},`, `مرحبا ${prenom}،`) : tr('Bonjour,', 'مرحبا،')}
+        <span className="block text-muted">{tr('quel médicament cherchez-vous ?', 'ما الدواء الذي تبحث عنه؟')}</span>
       </h1>
       <NouvelleDemande />
       <MesDemandes />
@@ -96,7 +100,7 @@ function NouvelleDemande() {
   async function envoyer(e: FormEvent) {
     e.preventDefault()
     if (!medicament.trim()) {
-      setErreur('Indiquez le nom du médicament.')
+      setErreur(tr('Indiquez le nom du médicament.', 'اكتب اسم الدواء.'))
       return
     }
     setErreur(null)
@@ -115,7 +119,7 @@ function NouvelleDemande() {
       .single()
     setEnvoi(false)
     if (error || !data) {
-      setErreur("La demande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez.")
+      setErreur(tr("La demande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez.", 'تعذر إرسال الطلب. تحقق من اتصالك وأعد المحاولة.'))
       return
     }
     navigate(`/patient/demande/${data.id}`)
@@ -125,16 +129,16 @@ function NouvelleDemande() {
     <form onSubmit={envoyer} className="card mt-6 grid gap-5 p-5" noValidate>
       <div>
         <label htmlFor="medicament" className="field-label">
-          Médicament
+          {tr('Médicament', 'الدواء')}
         </label>
         <div className="relative">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-4 mt-1 size-5 -translate-y-1/2 text-muted" />
+          <SearchIcon className="pointer-events-none absolute top-1/2 start-4 mt-1 size-5 -translate-y-1/2 text-muted" />
           <input
             id="medicament"
-            className="field pl-12"
+            className="field ps-12"
             value={medicament}
             onChange={(e) => setMedicament(e.target.value)}
-            placeholder="Ex. Amoxicilline 500 mg"
+            placeholder={tr('Ex. Amoxicilline 500 mg', 'مثال: أموكسيسيلين 500 ملغ')}
             autoComplete="off"
             enterKeyHint="send"
             required
@@ -144,7 +148,7 @@ function NouvelleDemande() {
       </div>
 
       <fieldset>
-        <legend className="field-label">Où êtes-vous ?</legend>
+        <legend className="field-label">{tr('Où êtes-vous ?', 'أين أنت؟')}</legend>
         <button
           type="button"
           onClick={localiser}
@@ -154,15 +158,15 @@ function NouvelleDemande() {
         >
           <LocateIcon className="size-5" />
           {geoEtat === 'recherche'
-            ? 'Localisation…'
+            ? tr('Localisation…', 'جارٍ تحديد الموقع…')
             : geoEtat === 'ok'
-              ? 'Position précise utilisée'
-              : 'Utiliser ma position'}
+              ? tr('Position précise utilisée', 'تم استخدام موقعك الدقيق')
+              : tr('Utiliser ma position', 'استخدم موقعي')}
         </button>
         {geoEtat === 'refus' && (
-          <p className="field-hint">Position indisponible : on utilisera le centre du quartier choisi.</p>
+          <p className="field-hint">{tr('Position indisponible : on utilisera le centre du quartier choisi.', 'الموقع غير متاح: سنستخدم وسط الحي المختار.')}</p>
         )}
-        <p className="mt-4 text-sm font-semibold text-muted">Quartier</p>
+        <p className="mt-4 text-sm font-semibold text-muted">{tr('Quartier', 'الحي')}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {QUARTIERS.map((q) => (
             <label key={q.nom} className="cursor-pointer">
@@ -174,7 +178,7 @@ function NouvelleDemande() {
                 onChange={() => setQuartier(q.nom)}
                 className="peer sr-only"
               />
-              <span className="chip">{q.nom}</span>
+              <span className="chip">{nomQuartier(q.nom)}</span>
             </label>
           ))}
         </div>
@@ -187,7 +191,7 @@ function NouvelleDemande() {
       )}
 
       <button type="submit" disabled={envoi} className="btn btn-primary btn-lg">
-        {envoi ? 'Envoi…' : 'Envoyer ma demande'}
+        {envoi ? tr('Envoi…', 'جارٍ الإرسال…') : tr('Envoyer ma demande', 'أرسل طلبي')}
       </button>
     </form>
   )
@@ -221,7 +225,7 @@ function MesDemandes() {
   return (
     <section className="mt-10" aria-labelledby="titre-historique">
       <h2 id="titre-historique" className="text-lg font-extrabold text-ink">
-        Mes demandes
+        {tr('Mes demandes', 'طلباتي')}
       </h2>
       {demandes === null ? (
         <div className="mt-3 grid gap-3" aria-hidden="true">
@@ -230,7 +234,7 @@ function MesDemandes() {
       ) : demandes.length === 0 ? (
         <div className="mt-3 flex items-center gap-3 rounded-2xl border border-dashed border-line p-5 text-muted">
           <InboxIcon className="size-6 shrink-0" />
-          Vos demandes apparaîtront ici, avec les réponses des pharmacies.
+          {tr('Vos demandes apparaîtront ici, avec les réponses des pharmacies.', 'ستظهر طلباتك هنا مع ردود الصيدليات.')}
         </div>
       ) : (
         <ul className="mt-3 grid gap-2">
@@ -252,13 +256,16 @@ function MesDemandes() {
                     <span className="block truncate font-bold text-ink">{d.medicament}</span>
                     <span className="block text-sm text-muted">
                       {d.reponses.length === 0
-                        ? 'Aucune réponse'
-                        : `${d.reponses.length} réponse${d.reponses.length > 1 ? 's' : ''}, ${dispo} disponible${dispo > 1 ? 's' : ''}`}
+                        ? tr('Aucune réponse', 'لا يوجد رد')
+                        : tr(
+                            `${d.reponses.length} réponse${d.reponses.length > 1 ? 's' : ''}, ${dispo} disponible${dispo > 1 ? 's' : ''}`,
+                            `${d.reponses.length} رد، ${dispo} متوفر`,
+                          )}
                       {' · '}
                       {ilYa(d.created_at, now)}
                     </span>
                   </span>
-                  {!ouverte && <span className="badge badge-rupture text-xs">Clôturée</span>}
+                  {!ouverte && <span className="badge badge-rupture text-xs">{tr('Clôturée', 'مغلق')}</span>}
                   <ChevronRightIcon className="size-5 shrink-0 text-muted" />
                 </Link>
               </li>
@@ -284,6 +291,17 @@ function trier(reponses: ReponseEnrichie[]): ReponseEnrichie[] {
     return (a.distance ?? Infinity) - (b.distance ?? Infinity)
   })
 }
+
+/** Message prêt à partager : le médicament, la pharmacie, son quartier et le prix. */
+function texteWhatsapp(medicament: string, r: ReponseDetail): string {
+  const prix = r.prix ? formatPrix(r.prix) : tr('prix à demander', 'السعر عند الطلب')
+  return tr(
+    `${medicament} est disponible à ${r.pharmacie_nom} (${r.pharmacie_quartier}) : ${prix}. Trouvé avec Dawa : ${location.origin}`,
+    `${medicament} متوفر في ${r.pharmacie_nom} (${nomQuartier(r.pharmacie_quartier)}): ${prix}. وجدته عبر دواء: ${location.origin}`,
+  )
+}
+
+const attendre = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
 
 /** Position actuelle du patient, suivie en direct tant que la page est ouverte. */
 function usePositionActuelle() {
@@ -355,8 +373,8 @@ export function PatientDemande() {
       setNouveaux((n) => new Set([...n, ...arrives.map((r) => r.id)]))
       const r = arrives[0]
       notifier(
-        r.disponible ? `${r.pharmacie_nom} l’a en stock` : `Réponse de ${r.pharmacie_nom}`,
-        r.disponible ? (r.prix ? `Disponible à ${formatPrix(r.prix)}` : 'Disponible') : 'Pas en stock pour le moment',
+        r.disponible ? tr(`${r.pharmacie_nom} l’a en stock`, `${r.pharmacie_nom}: متوفر`) : tr(`Réponse de ${r.pharmacie_nom}`, `رد من ${r.pharmacie_nom}`),
+        r.disponible ? (r.prix ? tr(`Disponible à ${formatPrix(r.prix)}`, `متوفر بسعر ${formatPrix(r.prix)}`) : tr('Disponible', 'متوفر')) : tr('Pas en stock pour le moment', 'غير متوفر حاليا'),
       )
       vibrer()
     }
@@ -407,6 +425,28 @@ export function PatientDemande() {
     }
   }, [id, chargerReponses])
 
+  // Mode démo : sans réponse au bout de 5 s, 3 pharmacies fictives répondent, à 2 s d'intervalle.
+  // La base vérifie que la demande est bien la mienne et ouverte (fonction reponse_demo).
+  const demandeOuverte = demande?.statut === 'ouverte'
+  useEffect(() => {
+    if (!demandeOuverte) return
+    let fini = false
+    const t = setTimeout(async () => {
+      if (connus.current.size > 0) return
+      for (let i = 0; i < 3 && !fini; i++) {
+        if (i > 0) await attendre(2000)
+        if (fini) return
+        const { error } = await supabase.rpc('reponse_demo', { p_demande: id })
+        if (error) return
+        chargerReponses()
+      }
+    }, 5000)
+    return () => {
+      fini = true
+      clearTimeout(t)
+    }
+  }, [demandeOuverte, id, chargerReponses])
+
   // Lieu de la demande, remplacé par la position actuelle dès qu'elle est connue
   const lieuDemande = useMemo(
     () => (demande ? (point(demande.latitude, demande.longitude) ?? centreQuartier(demande.quartier)) : null),
@@ -428,7 +468,7 @@ export function PatientDemande() {
   const reperes: Repere[] = useMemo(() => {
     const liste: Repere[] = []
     if (moi) {
-      liste.push({ id: 'moi', ...moi, type: 'moi', titre: actuelle.position ? 'Votre position actuelle' : 'Lieu de votre demande' })
+      liste.push({ id: 'moi', ...moi, type: 'moi', titre: actuelle.position ? tr('Votre position actuelle', 'موقعك الحالي') : tr('Lieu de votre demande', 'مكان طلبك') })
     }
     // Seules les pharmacies qui ont confirmé l'avoir en stock, avec leur prix
     for (const r of enrichies) {
@@ -437,8 +477,8 @@ export function PatientDemande() {
         id: r.id,
         ...r.position,
         type: 'dispo',
-        label: r.prix ? formatPrix(r.prix) : 'En stock',
-        titre: `${r.pharmacie_nom}, en stock${r.prix ? `, ${formatPrix(r.prix)}` : ''}`,
+        label: r.prix ? formatPrix(r.prix) : tr('En stock', 'متوفر'),
+        titre: `${r.pharmacie_nom}${tr(', en stock', '، متوفر')}${r.prix ? `, ${formatPrix(r.prix)}` : ''}`,
       })
     }
     return liste
@@ -465,12 +505,12 @@ export function PatientDemande() {
 
   if (introuvable) {
     return (
-      <Layout titre="Patient">
+      <Layout titre={tr('Patient', 'مريض')}>
         <div className="card p-6 text-center">
-          <p className="text-lg font-bold text-ink">Cette demande est introuvable.</p>
-          <p className="mt-1 text-muted">Elle a peut-être été faite depuis un autre compte.</p>
+          <p className="text-lg font-bold text-ink">{tr('Cette demande est introuvable.', 'هذا الطلب غير موجود.')}</p>
+          <p className="mt-1 text-muted">{tr('Elle a peut-être été faite depuis un autre compte.', 'ربما أُرسل من حساب آخر.')}</p>
           <Link to="/patient" className="btn btn-primary mt-5 w-full">
-            Faire une nouvelle demande
+            {tr('Faire une nouvelle demande', 'أرسل طلبا جديدا')}
           </Link>
         </div>
       </Layout>
@@ -482,31 +522,31 @@ export function PatientDemande() {
   const meilleure = dispo[0]
 
   return (
-    <Layout titre="Ma demande">
-      <Link to="/patient" className="btn btn-ghost -ml-3 min-h-11 px-3 text-sm">
-        <ArrowLeftIcon className="size-4" />
-        Mes demandes
+    <Layout titre={tr('Ma demande', 'طلبي')}>
+      <Link to="/patient" className="btn btn-ghost -ms-3 min-h-11 px-3 text-sm">
+        <ArrowLeftIcon className="size-4 rtl:-scale-x-100" />
+        {tr('Mes demandes', 'طلباتي')}
       </Link>
 
       <section className="card-enter card mt-2 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-muted">Vous cherchez</p>
+            <p className="text-sm font-semibold text-muted">{tr('Vous cherchez', 'تبحث عن')}</p>
             <h1 className="mt-1 text-3xl leading-tight font-extrabold tracking-tight break-words text-ink">
               {demande?.medicament ?? '…'}
             </h1>
           </div>
-          {ouverte ? <LiveBadge /> : <span className="badge badge-rupture shrink-0 text-xs">Clôturée</span>}
+          {ouverte ? <LiveBadge /> : <span className="badge badge-rupture shrink-0 text-xs">{tr('Clôturée', 'مغلق')}</span>}
         </div>
         {demande && (
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
             {demande.quartier && (
               <span className="flex items-center gap-1.5">
-                <PinIcon className="size-4" /> {demande.quartier}
+                <PinIcon className="size-4" /> {nomQuartier(demande.quartier)}
               </span>
             )}
             <span className="flex items-center gap-1.5">
-              <ClockIcon className="size-4" /> Envoyée {ilYa(demande.created_at, now)}
+              <ClockIcon className="size-4" /> {tr('Envoyée', 'أُرسل')} {ilYa(demande.created_at, now)}
             </span>
           </p>
         )}
@@ -522,12 +562,12 @@ export function PatientDemande() {
             <div>
               <p className="font-bold text-brand-ink">
                 {reponses.length === 0
-                  ? 'Demande envoyée'
-                  : <><AnimatedNumber value={reponses.length} /> pharmacie{reponses.length > 1 ? 's ont' : ' a'} répondu</>}
+                  ? tr('Demande envoyée', 'تم إرسال الطلب')
+                  : <><AnimatedNumber value={reponses.length} /> {tr(`pharmacie${reponses.length > 1 ? 's ont' : ' a'} répondu`, 'صيدلية ردّت')}</>}
               </p>
               <p className="text-sm">
-                <span className="t-shimmer" data-text="Les pharmacies répondent…">
-                  Les pharmacies répondent…
+                <span className="t-shimmer" data-text={tr('Les pharmacies répondent…', 'الصيدليات ترد…')}>
+                  {tr('Les pharmacies répondent…', 'الصيدليات ترد…')}
                 </span>
               </p>
             </div>
@@ -538,21 +578,21 @@ export function PatientDemande() {
       {meilleure && (
         <section
           className="card-enter mt-4 overflow-hidden rounded-2xl bg-deep p-5 text-white"
-          aria-label="Meilleure option"
+          aria-label={tr('Meilleure option', 'أفضل خيار')}
         >
-          <p className="text-sm font-bold tracking-wide text-brand-100 uppercase">Meilleure option</p>
+          <p className="text-sm font-bold tracking-wide text-brand-100 uppercase">{tr('Meilleure option', 'أفضل خيار')}</p>
           <div className="mt-2 flex items-end justify-between gap-4">
             <div className="min-w-0">
               <p className="text-xl leading-snug font-extrabold">{meilleure.pharmacie_nom}</p>
               <p className="text-white/80">
-                {meilleure.pharmacie_quartier}
-                {meilleure.distance !== null && ` · à ${formatDistance(meilleure.distance)}`}
+                {nomQuartier(meilleure.pharmacie_quartier)}
+                {meilleure.distance !== null && tr(` · à ${formatDistance(meilleure.distance)}`, ` · على بعد ${formatDistance(meilleure.distance)}`)}
               </p>
             </div>
             {meilleure.prix && (
-              <p className="shrink-0 text-right text-3xl leading-none font-extrabold tracking-tight">
-                {new Intl.NumberFormat('fr-FR').format(meilleure.prix)}
-                <span className="ml-1 text-base font-bold text-white/80">MRU</span>
+              <p className="shrink-0 text-end text-3xl leading-none font-extrabold tracking-tight">
+                {nombre(meilleure.prix)}
+                <span className="ms-1 text-base font-bold text-white/80">{tr('MRU', 'أوقية')}</span>
               </p>
             )}
           </div>
@@ -560,7 +600,7 @@ export function PatientDemande() {
             {meilleure.pharmacie_telephone && (
               <a href={telHref(meilleure.pharmacie_telephone)} className="btn min-h-12 btn-on-deep">
                 <PhoneIcon className="size-5" />
-                Appeler
+                {tr('Appeler', 'اتصل')}
               </a>
             )}
             {meilleure.position && (
@@ -571,7 +611,7 @@ export function PatientDemande() {
                 className={`btn min-h-12 btn-outline-on-deep ${meilleure.pharmacie_telephone ? '' : 'col-span-2'}`}
               >
                 <NavigationIcon className="size-5" />
-                Itinéraire
+                {tr('Itinéraire', 'الاتجاهات')}
               </a>
             )}
           </div>
@@ -581,10 +621,10 @@ export function PatientDemande() {
       <section className="mt-8" aria-labelledby="titre-reponses">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="titre-reponses" className="text-lg font-extrabold text-ink">
-            Réponses
+            {tr('Réponses', 'الردود')}
           </h2>
           <p className="text-sm text-muted" aria-live="polite">
-            {reponses.length === 0 ? 'En attente' : `${dispo.length} sur ${reponses.length} disponible${dispo.length > 1 ? 's' : ''}`}
+            {reponses.length === 0 ? tr('En attente', 'في الانتظار') : tr(`${dispo.length} sur ${reponses.length} disponible${dispo.length > 1 ? 's' : ''}`, `${dispo.length} من ${reponses.length} متوفر`)}
           </p>
         </div>
 
@@ -594,10 +634,10 @@ export function PatientDemande() {
               <p className="flex items-center gap-2 text-sm text-muted" aria-live="polite">
                 <span className="relative flex size-3 shrink-0 rounded-full bg-me" aria-hidden="true" />
                 {actuelle.position
-                  ? 'Votre position actuelle, suivie en direct'
+                  ? tr('Votre position actuelle, suivie en direct', 'موقعك الحالي، يُتابع مباشرة')
                   : actuelle.etat === 'refus'
-                    ? 'Position refusée : lieu de votre demande'
-                    : 'Lieu de votre demande'}
+                    ? tr('Position refusée : lieu de votre demande', 'تم رفض الموقع: مكان طلبك')
+                    : tr('Lieu de votre demande', 'مكان طلبك')}
               </p>
               {!actuelle.position && actuelle.etat !== 'refus' && (
                 <button
@@ -607,7 +647,7 @@ export function PatientDemande() {
                   disabled={actuelle.etat === 'recherche'}
                 >
                   <LocateIcon className="size-4" />
-                  {actuelle.etat === 'recherche' ? 'Localisation…' : 'Afficher ma position actuelle'}
+                  {actuelle.etat === 'recherche' ? tr('Localisation…', 'جارٍ تحديد الموقع…') : tr('Afficher ma position actuelle', 'أظهر موقعي الحالي')}
                 </button>
               )}
             </div>
@@ -616,11 +656,11 @@ export function PatientDemande() {
               actif={actif}
               onSelect={selectionner}
               cadrage={cadrage}
-              label="Carte des pharmacies qui ont confirmé avoir le médicament, avec leur prix et votre position"
+              label={tr('Carte des pharmacies qui ont confirmé avoir le médicament, avec leur prix et votre position', 'خريطة الصيدليات التي أكدت توفر الدواء، مع أسعارها وموقعك')}
             />
             {dispo.length === 0 && (
               <p className="mt-2 text-sm text-muted">
-                Aucune pharmacie n’a encore confirmé. Celles qui l’ont en stock apparaîtront sur la carte avec leur prix.
+                {tr('Aucune pharmacie n’a encore confirmé. Celles qui l’ont en stock apparaîtront sur la carte avec leur prix.', 'لم تؤكد أي صيدلية بعد. ستظهر الصيدليات التي يتوفر لديها الدواء على الخريطة مع السعر.')}
               </p>
             )}
           </div>
@@ -628,7 +668,7 @@ export function PatientDemande() {
 
         {reponses.length === 0 ? (
           <div className="mt-3 rounded-2xl border border-dashed border-line p-8 text-center text-muted">
-            Les réponses s’afficheront ici et sur la carte, sans recharger la page.
+            {tr('Les réponses s’afficheront ici et sur la carte, sans recharger la page.', 'ستظهر الردود هنا وعلى الخريطة دون إعادة تحميل الصفحة.')}
           </div>
         ) : (
           <ul className="mt-3 grid gap-3">
@@ -646,31 +686,31 @@ export function PatientDemande() {
                     </p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted">
                       <span className="flex items-center gap-1">
-                        <PinIcon className="size-4" /> {r.pharmacie_quartier}
+                        <PinIcon className="size-4" /> {nomQuartier(r.pharmacie_quartier)}
                       </span>
-                      {r.distance !== null && <span>à {formatDistance(r.distance)}</span>}
+                      {r.distance !== null && <span>{tr('à', 'على بعد')} {formatDistance(r.distance)}</span>}
                     </p>
                   </div>
                   <div className="mt-3">
                     {r.disponible ? (
                       <span className="badge badge-dispo">
                         <CheckCircleIcon className="size-4" />
-                        Disponible{r.prix ? ` · ${formatPrix(r.prix)}` : ''}
+                        {tr('Disponible', 'متوفر')}{r.prix ? ` · ${formatPrix(r.prix)}` : ''}
                       </span>
                     ) : (
-                      <span className="badge badge-rupture">Pas en stock</span>
+                      <span className="badge badge-rupture">{tr('Pas en stock', 'غير متوفر')}</span>
                     )}
                   </div>
                 </div>
-                {(r.pharmacie_telephone || r.position) && (
-                  <div className="mt-4 flex gap-2">
+                {(r.pharmacie_telephone || r.position || r.disponible) && (
+                  <div className="mt-4 flex flex-wrap gap-2">
                     {r.pharmacie_telephone && (
                       <a
                         href={telHref(r.pharmacie_telephone)}
                         className={`btn flex-1 ${r.disponible ? 'btn-primary' : 'btn-secondary'}`}
                       >
                         <PhoneIcon className="size-5" />
-                        Appeler
+                        {tr('Appeler', 'اتصل')}
                       </a>
                     )}
                     {r.position && (
@@ -679,10 +719,21 @@ export function PatientDemande() {
                         target="_blank"
                         rel="noreferrer"
                         className="btn btn-secondary"
-                        aria-label={`Itinéraire vers ${r.pharmacie_nom}`}
+                        aria-label={tr(`Itinéraire vers ${r.pharmacie_nom}`, `الاتجاهات إلى ${r.pharmacie_nom}`)}
                       >
                         <NavigationIcon className="size-5" />
-                        <span className="hidden sm:inline">Itinéraire</span>
+                        <span className="hidden sm:inline">{tr('Itinéraire', 'الاتجاهات')}</span>
+                      </a>
+                    )}
+                    {r.disponible && (
+                      <a
+                        href={whatsappHref(texteWhatsapp(demande?.medicament ?? '', r))}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-secondary"
+                      >
+                        <ShareIcon className="size-5" />
+                        {tr('Partager sur WhatsApp', 'مشاركة على واتساب')}
                       </a>
                     )}
                   </div>
@@ -695,12 +746,12 @@ export function PatientDemande() {
 
       <div className="mt-8 grid gap-3 sm:grid-cols-2">
         <Link to="/patient" className="btn btn-secondary btn-lg">
-          Nouvelle demande
+          {tr('Nouvelle demande', 'طلب جديد')}
         </Link>
         {ouverte && (
           <button type="button" onClick={cloturer} disabled={cloture} className="btn btn-ghost btn-lg">
             <CheckCircleIcon className="size-5" />
-            {cloture ? 'Clôture…' : 'J’ai trouvé, clôturer'}
+            {cloture ? tr('Clôture…', 'جارٍ الإغلاق…') : tr('J’ai trouvé, clôturer', 'وجدته، أغلق الطلب')}
           </button>
         )}
       </div>

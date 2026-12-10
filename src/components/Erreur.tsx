@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react'
 import { SYMBOLE, SYMBOLE_VIEWBOX } from './marque'
+import { tr } from '../lib/langue'
 
 const CLE = 'dawa-recharge'
 
@@ -49,19 +50,19 @@ export class LimiteErreur extends Component<{ children: ReactNode }, Etat> {
             <path fillRule="evenodd" d={SYMBOLE} />
           </svg>
           <h1 className="mt-5 text-2xl font-extrabold text-ink">
-            {miseAJour ? 'Dawa vient d’être mis à jour' : 'Un problème est survenu'}
+            {miseAJour ? tr('Dawa vient d’être mis à jour', 'تم تحديث دواء') : tr('Un problème est survenu', 'حدثت مشكلة')}
           </h1>
           <p className="mt-2 text-muted">
             {miseAJour
-              ? 'Rechargez la page pour utiliser la nouvelle version. Vous restez connecté.'
-              : 'Rechargez la page. Si le problème continue, revenez à l’accueil.'}
+              ? tr('Rechargez la page pour utiliser la nouvelle version. Vous restez connecté.', 'أعد تحميل الصفحة لاستخدام النسخة الجديدة. ستبقى متصلا.')
+              : tr('Rechargez la page. Si le problème continue, revenez à l’accueil.', 'أعد تحميل الصفحة. إذا استمرت المشكلة، عد إلى الصفحة الرئيسية.')}
           </p>
           <div className="mt-6 grid gap-3">
             <button type="button" className="btn btn-primary btn-lg" onClick={() => window.location.reload()}>
-              Recharger la page
+              {tr('Recharger la page', 'أعد تحميل الصفحة')}
             </button>
             <a href="/" className="btn btn-ghost">
-              Retour à l’accueil
+              {tr('Retour à l’accueil', 'العودة إلى الصفحة الرئيسية')}
             </a>
           </div>
         </div>

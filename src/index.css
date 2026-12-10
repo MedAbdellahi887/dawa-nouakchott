@@ -11,8 +11,8 @@
 
 @theme {
   /* UI/UX Pro Max : Atkinson Hyperlegible (texte, distingue l/I/1 et O/0 des dosages) + Lexend (titres) */
-  --font-sans: "Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Lexend", "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Atkinson Hyperlegible", "Noto Sans Arabic", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Lexend", "Noto Sans Arabic", "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
   --breakpoint-xs: 23.75rem;
 
   /* Fixes : surfaces vertes pleines avec texte blanc (5,20:1 et 7,16:1) */

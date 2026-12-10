@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentProps } from 'react'
 import type { Carte as CarteType } from './Carte'
+import { tr } from '../lib/langue'
 
 const CarteImpl = lazy(() => import('./Carte').then((m) => ({ default: m.Carte })))
 
@@ -11,7 +12,7 @@ export function Carte(props: ComponentProps<typeof CarteType>) {
         <div
           className={`map animate-pulse rounded-2xl border border-line/70 bg-canvas ${props.className ?? ''}`}
           role="status"
-          aria-label="Chargement de la carte"
+          aria-label={tr('Chargement de la carte', 'جارٍ تحميل الخريطة')}
         />
       }
     >

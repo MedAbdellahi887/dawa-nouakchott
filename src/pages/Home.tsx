@@ -2,28 +2,29 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import type { Repere } from '../components/Carte'
 import { Carte } from '../components/CarteLazy'
-import { CounterRolls, Segmented, ThemeToggle } from '../components/effets'
+import { CounterRolls, Segmented, LangueToggle, ThemeToggle } from '../components/effets'
 import { MenuCompte, Logo } from '../components/Layout'
 import { EcranPatient, EcranPharmacie } from '../components/Vitrine'
 import { ArrowRightIcon, CheckCircleIcon, InboxIcon, MapIcon, PhoneIcon, SearchIcon, StoreIcon } from '../components/icons'
 import { espaceDe, useAuth } from '../lib/auth'
-import { centreQuartier, point, QUARTIERS } from '../lib/format'
+import { centreQuartier, point, QUARTIERS, nomQuartier } from '../lib/format'
+import { tr } from '../lib/langue'
 import { PHARMACIE_COLS, supabase, type Pharmacie } from '../lib/supabase'
 
 type Espace = 'patient' | 'pharmacie'
 
-const ETAPES: Record<Espace, { titre: string; texte: string; Icone: typeof SearchIcon }[]> = {
+const etapes = (): Record<Espace, { titre: string; texte: string; Icone: typeof SearchIcon }[]> => ({
   patient: [
-    { titre: 'Écrivez le nom du médicament', texte: 'Avec votre quartier, ou votre position exacte si vous l’autorisez.', Icone: SearchIcon },
-    { titre: 'Lisez les réponses en direct', texte: 'En stock ou non, le prix et la distance, triés pour vous.', Icone: MapIcon },
-    { titre: 'Appelez ou partez', texte: 'Un bouton pour appeler la pharmacie, un autre pour l’itinéraire.', Icone: PhoneIcon },
+    { titre: tr('Écrivez le nom du médicament', 'اكتب اسم الدواء'), texte: tr('Avec votre quartier, ou votre position exacte si vous l’autorisez.', 'مع حيّك، أو موقعك الدقيق إذا سمحت بذلك.'), Icone: SearchIcon },
+    { titre: tr('Lisez les réponses en direct', 'اقرأ الردود مباشرة'), texte: tr('En stock ou non, le prix et la distance, triés pour vous.', 'متوفر أم لا، السعر والمسافة، مرتبة لك.'), Icone: MapIcon },
+    { titre: tr('Appelez ou partez', 'اتصل أو انطلق'), texte: tr('Un bouton pour appeler la pharmacie, un autre pour l’itinéraire.', 'زر للاتصال بالصيدلية، وآخر للاتجاهات.'), Icone: PhoneIcon },
   ],
   pharmacie: [
-    { titre: 'Recevez les demandes du quartier', texte: 'Elles arrivent sur votre écran, avec une notification.', Icone: InboxIcon },
-    { titre: 'Répondez en deux touches', texte: 'Un prix rapide, puis Disponible ou Pas en stock.', Icone: CheckCircleIcon },
-    { titre: 'Le patient vous appelle', texte: 'Ou il arrive au comptoir avec l’itinéraire.', Icone: StoreIcon },
+    { titre: tr('Recevez les demandes du quartier', 'استقبل طلبات الحي'), texte: tr('Elles arrivent sur votre écran, avec une notification.', 'تصل إلى شاشتك مع إشعار.'), Icone: InboxIcon },
+    { titre: tr('Répondez en deux touches', 'رُدّ بلمستين'), texte: tr('Un prix rapide, puis Disponible ou Pas en stock.', 'سعر سريع، ثم متوفر أو غير متوفر.'), Icone: CheckCircleIcon },
+    { titre: tr('Le patient vous appelle', 'المريض يتصل بك'), texte: tr('Ou il arrive au comptoir avec l’itinéraire.', 'أو يصل إلى الصيدلية باتباع الاتجاهات.'), Icone: StoreIcon },
   ],
-}
+})
 
 export default function Home() {
   const { profil, pret } = useAuth()
@@ -34,6 +35,7 @@ export default function Home() {
     supabase
       .from('pharmacies')
       .select(PHARMACIE_COLS)
+      .eq('demo', false)
       .then(({ data }) => setPharmacies((data as Pharmacie[] | null) ?? []))
   }, [])
 
@@ -42,7 +44,7 @@ export default function Home() {
       pharmacies.flatMap((p) => {
         const pt = point(p.latitude, p.longitude) ?? centreQuartier(p.quartier)
         return pt
-          ? [{ id: p.id, ...pt, type: p.ouverte ? ('pharmacie' as const) : ('fermee' as const), titre: `${p.nom}, ${p.quartier}` }]
+          ? [{ id: p.id, ...pt, type: p.ouverte ? ('pharmacie' as const) : ('fermee' as const), titre: `${p.nom}, ${nomQuartier(p.quartier)}` }]
           : []
       }),
     [pharmacies],
@@ -61,6 +63,7 @@ export default function Home() {
         <div className="wrap flex h-16 items-center justify-between">
           <Logo />
           <div className="flex items-center gap-1">
+            <LangueToggle />
             <ThemeToggle />
             <MenuCompte />
           </div>
@@ -74,36 +77,36 @@ export default function Home() {
           <div className="min-w-0">
             <p className="hero-item inline-flex max-w-full items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-sm font-bold text-brand-ink" style={{ ['--i' as string]: 0 }}>
               <span className="live-dot size-2 rounded-full bg-brand text-brand" />
-              {ouvertes > 0 ? `${ouvertes} pharmacies ouvertes en ce moment` : 'Pharmacies de Nouakchott'}
+              {ouvertes > 0 ? tr(`${ouvertes} pharmacies ouvertes en ce moment`, `${ouvertes} صيدليات مفتوحة الآن`) : tr('Pharmacies de Nouakchott', 'صيدليات نواكشوط')}
             </p>
             <div className="hero-mask mt-5">
               <h1 id="hero-h" className="hero-h1 text-[2.75rem] leading-[1.02] xs:text-5xl font-extrabold text-balance text-ink sm:text-6xl">
-                Votre médicament, dans une pharmacie de <span className="text-brand">Nouakchott</span>.
+                {tr('Votre médicament, dans une pharmacie de ', 'دواؤك، في صيدلية من صيدليات ')}<span className="text-brand">{tr('Nouakchott', 'نواكشوط')}</span>.
               </h1>
             </div>
             <p className="hero-item mt-5 max-w-md text-lg text-pretty text-muted" style={{ ['--i' as string]: 1 }}>
-              Une demande, et les pharmacies ouvertes répondent en direct : en stock ou non, le prix, la distance. Gratuit.
+              {tr('Une demande, et les pharmacies ouvertes répondent en direct : en stock ou non, le prix, la distance. Gratuit.', 'طلب واحد، والصيدليات المفتوحة ترد مباشرة: متوفر أم لا، السعر، المسافة. مجانا.')}
             </p>
 
             <div className="hero-item mt-8 grid gap-3 sm:max-w-md" style={{ ['--i' as string]: 2 }}>
               <Link to={lienPatient} className="btn btn-primary btn-lg min-h-16 justify-between px-6 text-lg sm:text-xl">
                 <span className="flex items-center gap-3">
                   <SearchIcon className="size-6" />
-                  Chercher un médicament
+                  {tr('Chercher un médicament', 'ابحث عن دواء')}
                 </span>
-                <ArrowRightIcon className="m-arrow size-6" />
+                <ArrowRightIcon className="m-arrow size-6 rtl:-scale-x-100" />
               </Link>
               <Link to={lienPharmacie} className="btn btn-secondary btn-lg min-h-16 justify-between px-6">
                 <span className="flex items-center gap-3">
                   <StoreIcon className="size-6 text-brand-ink" />
-                  Inscrire ma pharmacie
+                  {tr('Inscrire ma pharmacie', 'سجّل صيدليتي')}
                 </span>
-                <ArrowRightIcon className="m-arrow size-5 text-muted" />
+                <ArrowRightIcon className="m-arrow size-5 text-muted rtl:-scale-x-100" />
               </Link>
               <p className="text-sm text-muted">
-                Déjà inscrit ?{' '}
+                {tr('Déjà inscrit ?', 'مسجل بالفعل؟')}{' '}
                 <Link to="/connexion" className="link font-bold text-brand-ink">
-                  Se connecter
+                  {tr('Se connecter', 'تسجيل الدخول')}
                 </Link>
               </p>
             </div>
@@ -120,13 +123,13 @@ export default function Home() {
         <div className="wrap grid gap-10 py-16 lg:py-20">
           <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
             <h2 id="carte-h" className="text-4xl leading-tight font-extrabold text-balance text-ink sm:text-5xl">
-              Les pharmacies partenaires, sur la carte.
+              {tr('Les pharmacies partenaires, sur la carte.', 'الصيدليات الشريكة على الخريطة.')}
             </h2>
             <dl className="grid grid-cols-3 gap-4">
               {[
-                { valeur: String(ouvertes || pharmacies.length || 0), legende: 'ouvertes maintenant' },
-                { valeur: String(QUARTIERS.length), legende: 'quartiers couverts' },
-                { valeur: 'Gratuit', legende: 'pour le patient' },
+                { valeur: String(ouvertes || pharmacies.length || 0), legende: tr('ouvertes maintenant', 'مفتوحة الآن') },
+                { valeur: String(QUARTIERS.length), legende: tr('quartiers couverts', 'حيًّا مشمولا') },
+                { valeur: tr('Gratuit', 'مجاني'), legende: tr('pour le patient', 'للمريض') },
               ].map(({ valeur, legende }) => (
                 <div key={legende}>
                   <dt className="sr-only">{legende}</dt>
@@ -139,7 +142,7 @@ export default function Home() {
               ))}
             </dl>
           </div>
-          <Carte reperes={reperes} zoomMax={13} className="map--hero rounded-3xl border border-line/80 shadow-card" label="Carte des pharmacies partenaires à Nouakchott" />
+          <Carte reperes={reperes} zoomMax={13} className="map--hero rounded-3xl border border-line/80 shadow-card" label={tr('Carte des pharmacies partenaires à Nouakchott', 'خريطة الصيدليات الشريكة في نواكشوط')} />
         </div>
       </section>
 
@@ -148,25 +151,25 @@ export default function Home() {
         <div className="wrap grid gap-10 py-16 lg:py-20">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <h2 id="espaces-h" className="max-w-xl text-4xl leading-tight font-extrabold text-balance text-ink sm:text-5xl">
-              Un espace pour le patient, un pour la pharmacie.
+              {tr('Un espace pour le patient, un pour la pharmacie.', 'مساحة للمريض، وأخرى للصيدلية.')}
             </h2>
             <Segmented<Espace>
-              label="Choisir l’espace"
+              label={tr('Choisir l’espace', 'اختر المساحة')}
               value={espace}
               onChange={setEspace}
               options={[
-                { value: 'patient', label: 'Patient' },
-                { value: 'pharmacie', label: 'Pharmacie' },
+                { value: 'patient', label: tr('Patient', 'مريض') },
+                { value: 'pharmacie', label: tr('Pharmacie', 'صيدلية') },
               ]}
             />
           </div>
-          <div role="tabpanel" aria-label={espace === 'patient' ? 'Espace patient' : 'Espace pharmacie'} className="grid gap-6 lg:grid-cols-2 lg:items-center">
+          <div role="tabpanel" aria-label={espace === 'patient' ? tr('Espace patient', 'مساحة المريض') : tr('Espace pharmacie', 'مساحة الصيدلية')} className="grid gap-6 lg:grid-cols-2 lg:items-center">
             <ol key={espace} className="grid gap-6">
-              {ETAPES[espace].map(({ titre, texte, Icone }, i) => (
+              {etapes()[espace].map(({ titre, texte, Icone }, i) => (
                 <li key={titre} className="app-row flex gap-5" style={{ animationDelay: `calc(${i} * var(--m-stagger))` }}>
                   <span className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-ink">
                     <Icone className="size-6" />
-                    <span className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-brand-dark text-xs font-extrabold text-white">
+                    <span className="absolute -top-2 -end-2 grid size-6 place-items-center rounded-full bg-brand-dark text-xs font-extrabold text-white">
                       {i + 1}
                     </span>
                   </span>
@@ -188,15 +191,15 @@ export default function Home() {
       <section aria-labelledby="fin-h" className="bg-deep text-white">
         <div className="wrap grid justify-items-start gap-8 py-20 lg:py-28">
           <div>
-            <p className="text-sm font-bold tracking-widest text-brand-100 uppercase">Pharmaciens</p>
+            <p className="text-sm font-bold tracking-widest text-brand-100 uppercase">{tr('Pharmaciens', 'الصيادلة')}</p>
             <h2 id="fin-h" className="mt-3 max-w-3xl text-4xl leading-tight font-extrabold text-balance sm:text-6xl">
-              Les patients du quartier vous cherchent déjà.
+              {tr('Les patients du quartier vous cherchent déjà.', 'مرضى الحي يبحثون عنك بالفعل.')}
             </h2>
-            <p className="mt-4 max-w-xl text-lg text-white/80">Inscription gratuite, sans engagement. Vos réponses partent en deux touches.</p>
+            <p className="mt-4 max-w-xl text-lg text-white/80">{tr('Inscription gratuite, sans engagement. Vos réponses partent en deux touches.', 'تسجيل مجاني بدون التزام. ردودك تُرسل بلمستين.')}</p>
           </div>
           <Link to={lienPharmacie} className="btn btn-lg btn-on-deep px-6">
-            Inscrire ma pharmacie
-            <ArrowRightIcon className="m-arrow size-5" />
+            {tr('Inscrire ma pharmacie', 'سجّل صيدليتي')}
+            <ArrowRightIcon className="m-arrow size-5 rtl:-scale-x-100" />
           </Link>
         </div>
       </section>
@@ -205,9 +208,9 @@ export default function Home() {
       <footer className="closing border-t border-line">
         <div className="wrap grid gap-1 py-8 text-sm text-muted">
           <p>
-            <span className="font-bold text-ink">Dawa</span> (دواء) veut dire « médicament ».
+            <span className="font-bold text-ink">{tr('Dawa', 'دواء')}</span> {tr('(دواء) veut dire « médicament ».', 'تعني «الدواء».')}
           </p>
-          <p>Démo réalisée pour un hackathon. Pharmacies et positions fictives. Carte : OpenStreetMap.</p>
+          <p>{tr('Démo réalisée pour un hackathon. Pharmacies et positions fictives. Carte : OpenStreetMap.', 'نسخة تجريبية لهاكاثون. الصيدليات والمواقع افتراضية. الخريطة: OpenStreetMap.')}</p>
         </div>
       </footer>
     </div>
@@ -218,21 +221,21 @@ export default function Home() {
 function EcranPatientFixe() {
   return (
     <div className="mx-auto w-full max-w-md rounded-3xl border border-line bg-surface p-5 shadow-card">
-      <p className="text-sm text-muted">Meilleure option</p>
+      <p className="text-sm text-muted">{tr('Meilleure option', 'أفضل خيار')}</p>
       <p className="font-display text-2xl font-extrabold text-ink">Pharmacie Al Amal</p>
-      <p className="text-sm text-muted">Tevragh Zeina · à 1,2 km</p>
+      <p className="text-sm text-muted">{tr('Tevragh Zeina · à 1,2 km', 'تفرغ زينة · على بعد 1.2 كم')}</p>
       <div className="mt-4 flex items-baseline gap-2">
         <span className="font-display text-4xl font-extrabold text-ink">350</span>
-        <span className="font-bold text-muted">MRU</span>
-        <span className="badge badge-dispo ml-auto">
-          <CheckCircleIcon className="size-4" /> En stock
+        <span className="font-bold text-muted">{tr('MRU', 'أوقية')}</span>
+        <span className="badge badge-dispo ms-auto">
+          <CheckCircleIcon className="size-4" /> {tr('En stock', 'متوفر')}
         </span>
       </div>
       <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
         <span className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-brand-dark font-bold text-white">
-          <PhoneIcon className="size-4" /> Appeler
+          <PhoneIcon className="size-4" /> {tr('Appeler', 'اتصل')}
         </span>
-        <span className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-line px-4 font-bold text-ink">Itinéraire</span>
+        <span className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-line px-4 font-bold text-ink">{tr('Itinéraire', 'الاتجاهات')}</span>
       </div>
     </div>
   )

@@ -5,7 +5,8 @@ import { AnimatedNumber, Segmented, SuccessCheck, useToast, vibrer } from '../co
 import { Layout, LiveBadge } from '../components/Layout'
 import { CheckIcon, ClockIcon, InboxIcon, ListIcon, MapIcon, PinIcon, PowerIcon, UserIcon } from '../components/icons'
 import { useAuth } from '../lib/auth'
-import { centreQuartier, distanceKm, formatDistance, formatPrix, ilYa, point } from '../lib/format'
+import { centreQuartier, distanceKm, formatDistance, formatPrix, ilYa, point, nomQuartier } from '../lib/format'
+import { nombre, tr } from '../lib/langue'
 import { PHARMACIE_COLS, supabase, type Demande, type Pharmacie as PharmacieRow } from '../lib/supabase'
 
 type Reponse = { disponible: boolean; prix: number | null; created_at: string }
@@ -62,8 +63,8 @@ export default function Pharmacie() {
       setNouveaux((n) => new Set([...n, ...arrives.map((d) => d.id)]))
       const d = arrives[0]
       notifier(
-        arrives.length > 1 ? `${arrives.length} nouvelles demandes` : `Nouvelle demande : ${d.medicament}`,
-        d.quartier ? `Patient à ${d.quartier}` : undefined,
+        arrives.length > 1 ? tr(`${arrives.length} nouvelles demandes`, `${arrives.length} طلبات جديدة`) : tr(`Nouvelle demande : ${d.medicament}`, `طلب جديد: ${d.medicament}`),
+        d.quartier ? tr(`Patient à ${d.quartier}`, `مريض في ${nomQuartier(d.quartier)}`) : undefined,
       )
       vibrer()
     }
@@ -149,17 +150,17 @@ export default function Pharmacie() {
   const reperes: Repere[] = useMemo(() => {
     const liste: Repere[] = []
     if (maPosition && pharmacie)
-      liste.push({ id: 'moi', ...maPosition, type: 'pharmacie', label: 'Ma pharmacie', titre: pharmacie.nom })
+      liste.push({ id: 'moi', ...maPosition, type: 'pharmacie', label: tr('Ma pharmacie', 'صيدليتي'), titre: pharmacie.nom })
     for (const d of visibles) {
       const p = point(d.latitude, d.longitude) ?? centreQuartier(d.quartier)
-      if (p) liste.push({ id: d.id, ...p, type: 'demande', label: d.medicament, titre: `Demande : ${d.medicament}` })
+      if (p) liste.push({ id: d.id, ...p, type: 'demande', label: d.medicament, titre: tr(`Demande : ${d.medicament}`, `طلب: ${d.medicament}`) })
     }
     return liste
   }, [visibles, maPosition, pharmacie])
 
   // Compteur dans le titre de l'onglet : utile quand la pharmacie a plusieurs onglets ouverts
   useEffect(() => {
-    document.title = aTraiter.length ? `(${aTraiter.length}) Dawa · Espace pharmacie` : 'Dawa · Espace pharmacie'
+    document.title = (aTraiter.length ? `(${aTraiter.length}) ` : '') + tr('Dawa · Espace pharmacie', 'دواء · مساحة الصيدلية')
     return () => {
       document.title = 'Dawa · Trouvez votre médicament à Nouakchott'
     }
@@ -171,28 +172,28 @@ export default function Pharmacie() {
 
   if (!pharmacieId) {
     return (
-      <Layout titre="Pharmacie">
+      <Layout titre={tr('Pharmacie', 'صيدلية')}>
         <div className="card p-6 text-center">
-          <p className="text-lg font-bold text-ink">Aucune pharmacie n’est liée à ce compte.</p>
-          <p className="mt-1 text-muted">Créez un compte pharmacie en choisissant ou en ajoutant votre pharmacie.</p>
+          <p className="text-lg font-bold text-ink">{tr('Aucune pharmacie n’est liée à ce compte.', 'لا توجد صيدلية مرتبطة بهذا الحساب.')}</p>
+          <p className="mt-1 text-muted">{tr('Créez un compte pharmacie en choisissant ou en ajoutant votre pharmacie.', 'أنشئ حساب صيدلية باختيار صيدليتك أو إضافتها.')}</p>
         </div>
       </Layout>
     )
   }
 
   return (
-    <Layout titre="Espace pharmacie" large>
+    <Layout titre={tr('Espace pharmacie', 'مساحة الصيدلية')} large>
       <div className="lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
         {/* Colonne gauche : identité, statut, chiffres */}
         <aside className="grid gap-4 lg:sticky lg:top-24">
           <section className="card p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-muted">Votre pharmacie</p>
+                <p className="text-sm font-semibold text-muted">{tr('Votre pharmacie', 'صيدليتك')}</p>
                 <h1 className="mt-1 text-2xl leading-tight font-extrabold tracking-tight text-ink">{pharmacie?.nom ?? '…'}</h1>
                 {pharmacie && (
                   <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
-                    <PinIcon className="size-4" /> {pharmacie.quartier}
+                    <PinIcon className="size-4" /> {nomQuartier(pharmacie.quartier)}
                   </p>
                 )}
               </div>
@@ -206,7 +207,7 @@ export default function Pharmacie() {
                 aria-checked={pharmacie.ouverte}
                 onClick={basculerOuverture}
                 disabled={basculeEnCours}
-                className="mt-5 flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left transition-colors hover:bg-surface-2 focus-visible:outline-3 focus-visible:outline-brand disabled:opacity-60"
+                className="mt-5 flex w-full items-center gap-3 rounded-xl border border-line p-3 text-start transition-colors hover:bg-surface-2 focus-visible:outline-3 focus-visible:outline-brand disabled:opacity-60"
               >
                 <span
                   className={`grid size-10 shrink-0 place-items-center rounded-xl ${pharmacie.ouverte ? 'bg-brand-50 text-brand-ink' : 'bg-surface-2 text-muted'}`}
@@ -214,9 +215,9 @@ export default function Pharmacie() {
                   <PowerIcon className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold text-ink">{pharmacie.ouverte ? 'Ouverte' : 'Fermée'}</span>
+                  <span className="block font-bold text-ink">{pharmacie.ouverte ? tr('Ouverte', 'مفتوحة') : tr('Fermée', 'مغلقة')}</span>
                   <span className="block text-sm text-muted">
-                    {pharmacie.ouverte ? 'Les patients vous voient ouverte' : 'Les patients vous voient fermée'}
+                    {pharmacie.ouverte ? tr('Les patients vous voient ouverte', 'يراك المرضى مفتوحة') : tr('Les patients vous voient fermée', 'يراك المرضى مغلقة')}
                   </span>
                 </span>
                 <span
@@ -231,38 +232,38 @@ export default function Pharmacie() {
             )}
           </section>
 
-          <section className="grid gap-3" aria-label="Chiffres du jour">
+          <section className="grid gap-3" aria-label={tr('Chiffres du jour', 'أرقام اليوم')}>
             <div className="rounded-2xl bg-deep p-5 text-white">
-              <p className="text-sm font-semibold text-brand-100">À traiter</p>
+              <p className="text-sm font-semibold text-brand-100">{tr('À traiter', 'للمعالجة')}</p>
               <p className="mt-1 text-5xl leading-none font-extrabold tracking-tight" aria-live="polite">
                 <AnimatedNumber value={aTraiter.length} />
               </p>
               <p className="mt-2 text-sm text-white/80">
                 {aTraiter.length === 0
-                  ? 'Vous êtes à jour.'
+                  ? tr('Vous êtes à jour.', 'لا شيء في الانتظار.')
                   : aTraiter.length === 1
-                    ? 'patient attend votre réponse'
-                    : 'patients attendent votre réponse'}
+                    ? tr('patient attend votre réponse', 'مريض ينتظر ردك')
+                    : tr('patients attendent votre réponse', 'مرضى ينتظرون ردك')}
               </p>
             </div>
-            <div className="card grid grid-cols-2 divide-x divide-line">
+            <div className="card grid grid-cols-2 divide-x divide-line rtl:divide-x-reverse">
               <div className="p-4">
                 <p className="text-2xl font-extrabold text-ink"><AnimatedNumber value={demandes.length} /></p>
-                <p className="text-sm text-muted">demandes ouvertes</p>
+                <p className="text-sm text-muted">{tr('demandes ouvertes', 'طلبات مفتوحة')}</p>
               </div>
               <div className="p-4">
                 <p className="text-2xl font-extrabold text-ink"><AnimatedNumber value={reponsesDuJour} /></p>
-                <p className="text-sm text-muted">réponses aujourd’hui</p>
+                <p className="text-sm text-muted">{tr('réponses aujourd’hui', 'ردود اليوم')}</p>
               </div>
             </div>
           </section>
         </aside>
 
         {/* Colonne droite : file des demandes */}
-        <section className="mt-8 lg:mt-0" aria-label="Demandes des patients">
+        <section className="mt-8 lg:mt-0" aria-label={tr('Demandes des patients', 'طلبات المرضى')}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Segmented<Onglet>
-              label="Filtrer les demandes"
+              label={tr('Filtrer les demandes', 'تصفية الطلبات')}
               value={onglet}
               onChange={setOnglet}
               taille="sm"
@@ -271,7 +272,7 @@ export default function Pharmacie() {
                   value: 'a-traiter',
                   label: (
                     <>
-                      À traiter
+                      {tr('À traiter', 'للمعالجة')}
                       <span className={`min-w-6 rounded-full px-1.5 py-0.5 text-xs ${onglet === 'a-traiter' ? 'bg-brand-50 text-brand-ink' : 'bg-surface/60'}`}>
                         <AnimatedNumber value={aTraiter.length} />
                       </span>
@@ -282,7 +283,7 @@ export default function Pharmacie() {
                   value: 'repondues',
                   label: (
                     <>
-                      Répondues
+                      {tr('Répondues', 'تم الرد')}
                       <span className={`min-w-6 rounded-full px-1.5 py-0.5 text-xs ${onglet === 'repondues' ? 'bg-brand-50 text-brand-ink' : 'bg-surface/60'}`}>
                         <AnimatedNumber value={dejaRepondues.length} />
                       </span>
@@ -292,14 +293,14 @@ export default function Pharmacie() {
               ]}
             />
             <Segmented<Vue>
-              label="Affichage"
+              label={tr('Affichage', 'العرض')}
               role="group"
               value={vue}
               onChange={setVue}
               taille="sm"
               options={[
-                { value: 'liste', label: <><ListIcon className="size-4" />Liste</> },
-                { value: 'carte', label: <><MapIcon className="size-4" />Carte</> },
+                { value: 'liste', label: <><ListIcon className="size-4" />{tr('Liste', 'قائمة')}</> },
+                { value: 'carte', label: <><MapIcon className="size-4" />{tr('Carte', 'خريطة')}</> },
               ]}
             />
           </div>
@@ -318,7 +319,7 @@ export default function Pharmacie() {
                   50,
                 )
               }}
-              label="Carte des demandes ouvertes autour de votre pharmacie"
+              label={tr('Carte des demandes ouvertes autour de votre pharmacie', 'خريطة الطلبات المفتوحة حول صيدليتك')}
             />
           )}
 
@@ -332,12 +333,12 @@ export default function Pharmacie() {
             <div className="mt-4 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line p-10 text-center text-muted">
               <InboxIcon className="size-8" />
               <p className="font-semibold text-ink">
-                {onglet === 'a-traiter' ? 'Aucune demande en attente' : 'Aucune réponse pour l’instant'}
+                {onglet === 'a-traiter' ? tr('Aucune demande en attente', 'لا توجد طلبات في الانتظار') : tr('Aucune réponse pour l’instant', 'لا توجد ردود حاليا')}
               </p>
               <p className="text-sm">
                 {onglet === 'a-traiter'
-                  ? 'Les nouvelles demandes s’affichent ici automatiquement.'
-                  : 'Les demandes auxquelles vous répondez se rangent ici.'}
+                  ? tr('Les nouvelles demandes s’affichent ici automatiquement.', 'تظهر الطلبات الجديدة هنا تلقائيا.')
+                  : tr('Les demandes auxquelles vous répondez se rangent ici.', 'الطلبات التي ترد عليها تُرتب هنا.')}
               </p>
             </div>
           ) : (
@@ -397,7 +398,7 @@ function CarteDemande({
     setErreur(null)
     const montant = Number.parseInt(prix, 10)
     if (disponible && !(montant > 0)) {
-      setErreur('Indiquez un prix en MRU pour signaler le médicament disponible.')
+      setErreur(tr('Indiquez un prix en MRU pour signaler le médicament disponible.', 'اكتب السعر بالأوقية لتأكيد توفر الدواء.'))
       return
     }
     setEnvoi(true)
@@ -414,7 +415,7 @@ function CarteDemande({
       return
     }
     setErreur(
-      error.code === '42501' ? 'Cette demande vient d’être clôturée par le patient.' : "La réponse n'a pas pu être envoyée. Réessayez.",
+      error.code === '42501' ? tr('Cette demande vient d’être clôturée par le patient.', 'أغلق المريض هذا الطلب للتو.') : tr('La réponse n\'a pas pu être envoyée. Réessayez.', 'تعذر إرسال الرد. أعد المحاولة.'),
     )
   }
 
@@ -430,12 +431,12 @@ function CarteDemande({
     >
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-2xl leading-tight font-extrabold tracking-tight break-words text-ink">{demande.medicament}</p>
-        {nouvelle && !repondu && <span className="badge shrink-0 bg-brand-dark text-xs text-white">Nouveau</span>}
+        {nouvelle && !repondu && <span className="badge shrink-0 bg-brand-dark text-xs text-white">{tr('Nouveau', 'جديد')}</span>}
       </div>
       <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
         {demande.quartier && (
           <span className="flex items-center gap-1.5">
-            <PinIcon className="size-4" /> {demande.quartier}
+            <PinIcon className="size-4" /> {nomQuartier(demande.quartier)}
             {distance !== null && <span className="font-semibold text-ink">· {formatDistance(distance)}</span>}
           </span>
         )}
@@ -455,17 +456,17 @@ function CarteDemande({
             <span className="grid size-7 place-items-center rounded-full bg-brand-dark text-white">
               <SuccessCheck animer={juste} />
             </span>
-            Répondu
+            {tr('Répondu', 'تم الرد')}
           </span>
           <span className="text-sm font-semibold text-muted">
-            {reponse.disponible ? `Disponible${reponse.prix ? ` · ${formatPrix(reponse.prix)}` : ''}` : 'Pas en stock'}
+            {reponse.disponible ? `${tr('Disponible', 'متوفر')}${reponse.prix ? ` · ${formatPrix(reponse.prix)}` : ''}` : tr('Pas en stock', 'غير متوفر')}
           </span>
         </div>
       ) : (
         <form onSubmit={soumettre} className="mt-4 grid gap-3" noValidate>
           <div>
             <label htmlFor={`prix-${demande.id}`} className="sr-only">
-              Prix en MRU pour {demande.medicament}
+              {tr('Prix en MRU pour', 'السعر بالأوقية لـ')} {demande.medicament}
             </label>
             <div className="relative">
               <input
@@ -476,14 +477,14 @@ function CarteDemande({
                 step={1}
                 value={prix}
                 onChange={(e) => setPrix(e.target.value)}
-                placeholder="Prix"
+                placeholder={tr('Prix', 'السعر')}
                 disabled={envoi}
                 aria-invalid={!!erreur || undefined}
-                className="field mt-0 pr-16 font-semibold"
+                className="field mt-0 pe-16 font-semibold"
               />
-              <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 font-bold text-muted">MRU</span>
+              <span className="pointer-events-none absolute top-1/2 end-4 -translate-y-1/2 font-bold text-muted">{tr('MRU', 'أوقية')}</span>
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Prix rapides">
+            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={tr('Prix rapides', 'أسعار سريعة')}>
               {PRIX_RAPIDES.map((v) => (
                 <button
                   key={v}
@@ -492,7 +493,7 @@ function CarteDemande({
                   aria-pressed={prix === String(v)}
                   className="chip min-h-9 px-3 text-sm"
                 >
-                  {new Intl.NumberFormat('fr-FR').format(v)}
+                  {nombre(v)}
                 </button>
               ))}
             </div>
@@ -500,10 +501,10 @@ function CarteDemande({
           <div className="grid grid-cols-2 gap-2">
             <button type="submit" disabled={envoi} className="btn btn-primary px-3 whitespace-nowrap">
               <CheckIcon className="size-5" />
-              Disponible
+              {tr('Disponible', 'متوفر')}
             </button>
             <button type="button" disabled={envoi} onClick={() => repondre(false)} className="btn btn-secondary px-3 whitespace-nowrap">
-              Pas en stock
+              {tr('Pas en stock', 'غير متوفر')}
             </button>
           </div>
           {erreur && (

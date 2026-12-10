@@ -1,3 +1,5 @@
+import { nombre, tr } from './langue'
+
 export type Point = { lat: number; lng: number }
 export type Quartier = Point & { nom: string }
 
@@ -13,6 +15,24 @@ export const QUARTIERS: Quartier[] = [
   { nom: 'El Mina', lat: 18.043, lng: -15.99 },
   { nom: 'Teyarett', lat: 18.133, lng: -15.956 },
 ]
+
+const QUARTIERS_AR: Record<string, string> = {
+  'Tevragh Zeina': 'تفرغ زينة',
+  Ksar: 'لكصر',
+  Arafat: 'عرفات',
+  'Dar Naim': 'دار النعيم',
+  Sebkha: 'السبخة',
+  Toujounine: 'توجنين',
+  Riyad: 'الرياض',
+  'El Mina': 'الميناء',
+  Teyarett: 'تيارت',
+}
+
+/** Nom du quartier dans la langue de l'interface (la base garde le nom en français). */
+export function nomQuartier(nom: string | null | undefined): string {
+  if (!nom) return ''
+  return tr(nom, QUARTIERS_AR[nom] ?? nom)
+}
 
 export const NOUAKCHOTT: Point = { lat: 18.0858, lng: -15.965 }
 
@@ -35,22 +55,22 @@ export function distanceKm(a: Point, b: Point): number {
 }
 
 export function formatDistance(km: number): string {
-  if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`
-  return `${km.toFixed(1).replace('.', ',')} km`
+  if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} ${tr('m', 'م')}`
+  return `${tr(km.toFixed(1).replace('.', ','), km.toFixed(1))} ${tr('km', 'كم')}`
 }
 
 export function ilYa(dateIso: string, now: number): string {
   const minutes = Math.max(0, Math.floor((now - new Date(dateIso).getTime()) / 60000))
-  if (minutes < 1) return "à l'instant"
-  if (minutes < 60) return `il y a ${minutes} min`
+  if (minutes < 1) return tr("à l'instant", 'الآن')
+  if (minutes < 60) return tr(`il y a ${minutes} min`, `منذ ${minutes} د`)
   const heures = Math.floor(minutes / 60)
-  if (heures < 24) return `il y a ${heures} h`
+  if (heures < 24) return tr(`il y a ${heures} h`, `منذ ${heures} س`)
   const jours = Math.floor(heures / 24)
-  return `il y a ${jours} j`
+  return tr(`il y a ${jours} j`, `منذ ${jours} يوم`)
 }
 
 export function formatPrix(prix: number): string {
-  return `${new Intl.NumberFormat('fr-FR').format(prix)} MRU`
+  return `${nombre(prix)} ${tr('MRU', 'أوقية')}`
 }
 
 export function telHref(tel: string): string {
@@ -65,4 +85,9 @@ export function initiales(nom: string): string {
   const mots = nom.trim().split(/\s+/).filter(Boolean)
   if (!mots.length) return '?'
   return (mots[0][0] + (mots[1]?.[0] ?? '')).toUpperCase()
+}
+
+/** Lien de partage WhatsApp (wa.me) avec un texte prêt à envoyer. */
+export function whatsappHref(texte: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(texte)}`
 }
