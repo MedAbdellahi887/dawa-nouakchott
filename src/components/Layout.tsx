@@ -51,6 +51,7 @@ export function MenuCompte() {
         onClick={() => setOuvert((o) => !o)}
         aria-expanded={ouvert}
         aria-haspopup="menu"
+        aria-label={`Mon compte : ${profil.nom || "menu"}`}
         className="flex min-h-11 items-center gap-2 rounded-full py-1 pr-3 pl-1 transition-colors hover:bg-canvas focus-visible:outline-3 focus-visible:outline-brand"
       >
         <span className="grid size-9 place-items-center rounded-full bg-brand-50 text-sm font-extrabold text-brand-darker">
@@ -121,7 +122,7 @@ export function Layout({
 
 export function LiveBadge() {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-darker">
+    <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold whitespace-nowrap text-brand-darker">
       <span className="live-dot size-2 rounded-full bg-brand text-brand" />
       En direct
     </span>

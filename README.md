@@ -12,14 +12,18 @@ npm install
 npm run dev
 ```
 
-## Pages
+## Fonctionnalités
 
-- `/` : accueil
-- `/patient` : envoyer une demande et suivre les réponses en direct (`?demande=<id>` survit au rechargement)
-- `/pharmacie` : choisir une pharmacie (démo), voir les demandes ouvertes en direct et répondre
+- **Comptes** : connexion et inscription par e-mail, rôle patient ou pharmacie. Une pharmacie revendique une fiche existante ou ajoute la sienne en la plaçant sur la carte.
+- **Patient** (`/patient`) : demande avec géolocalisation, historique, suivi en direct (`/patient/demande/:id`) avec la meilleure option, la carte des réponses, la distance, l'appel et l'itinéraire.
+- **Pharmacie** (`/pharmacie`) : tableau de bord, statut ouverte ou fermée, onglets à traiter et répondues, vue carte, prix rapides.
+- **Sécurité** : RLS par utilisateur (un patient ne voit que ses demandes, une pharmacie ne répond qu'en son nom).
+- **Carte** : Leaflet et OpenStreetMap, chargés à la demande.
 
 ## Démo
 
-Ouvrez `/pharmacie` dans un onglet et choisissez une pharmacie, puis `/patient` dans un autre. Envoyez une demande : elle apparaît côté pharmacie. Répondez : la réponse apparaît côté patient sans recharger.
+1. Fenêtre A : créez un compte **pharmacie** en choisissant « Pharmacie Al Amal ».
+2. Fenêtre B (navigation privée) : créez un compte **patient** et envoyez une demande.
+3. La demande apparaît côté pharmacie ; répondez avec un prix : la réponse s'affiche côté patient, sur la carte, sans recharger.
 
-> Démo de hackathon : les pharmacies sont fictives et les politiques RLS sont volontairement ouvertes (pas d'authentification).
+> Démo de hackathon : pharmacies et positions fictives.

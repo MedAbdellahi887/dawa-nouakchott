@@ -545,7 +545,7 @@ export function PatientDemande() {
                 className={`card-enter card p-4 transition-shadow ${nouveaux.has(r.id) ? 'card-new' : ''} ${actif === r.id ? 'ring-2 ring-brand' : ''}`}
                 onMouseEnter={() => setActif(r.id)}
               >
-                <div className="flex items-start justify-between gap-3">
+                <div>
                   <div className="min-w-0">
                     <p data-nom className={`text-lg leading-snug font-bold ${r.disponible ? 'text-ink' : 'text-muted'}`}>
                       {r.pharmacie_nom}
@@ -557,14 +557,16 @@ export function PatientDemande() {
                       {r.distance !== null && <span>à {formatDistance(r.distance)}</span>}
                     </p>
                   </div>
-                  {r.disponible ? (
-                    <span className="badge badge-dispo shrink-0">
-                      <CheckCircleIcon className="size-4" />
-                      Disponible{r.prix ? ` · ${formatPrix(r.prix)}` : ''}
-                    </span>
-                  ) : (
-                    <span className="badge badge-rupture shrink-0">Pas en stock</span>
-                  )}
+                  <div className="mt-3">
+                    {r.disponible ? (
+                      <span className="badge badge-dispo">
+                        <CheckCircleIcon className="size-4" />
+                        Disponible{r.prix ? ` · ${formatPrix(r.prix)}` : ''}
+                      </span>
+                    ) : (
+                      <span className="badge badge-rupture">Pas en stock</span>
+                    )}
+                  </div>
                 </div>
                 {(r.pharmacie_telephone || r.position) && (
                   <div className="mt-4 flex gap-2">

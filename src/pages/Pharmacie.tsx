@@ -486,11 +486,11 @@ function CarteDemande({
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <button type="submit" disabled={envoi} className="btn btn-primary">
+            <button type="submit" disabled={envoi} className="btn btn-primary px-3 whitespace-nowrap">
               <CheckIcon className="size-5" />
               Disponible
             </button>
-            <button type="button" disabled={envoi} onClick={() => repondre(false)} className="btn btn-secondary">
+            <button type="button" disabled={envoi} onClick={() => repondre(false)} className="btn btn-secondary px-3 whitespace-nowrap">
               Pas en stock
             </button>
           </div>

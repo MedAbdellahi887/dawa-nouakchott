@@ -39,7 +39,8 @@ function Cadrage({ points, zoomMax }: { points: Point[]; zoomMax: number }) {
       return
     }
     map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), {
-      padding: [48, 48],
+      paddingTopLeft: [72, 72],
+      paddingBottomRight: [72, 32],
       maxZoom: zoomMax,
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
