@@ -99,11 +99,16 @@ export function Layout({
   large?: boolean
 }) {
   const largeur = large ? 'max-w-5xl' : 'max-w-xl'
+  const { profil } = useAuth()
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-[1100] border-b border-line/70 bg-surface/85 backdrop-blur-md">
         <div className={`mx-auto flex h-16 items-center gap-3 px-4 ${largeur}`}>
-          <Link to="/" className="rounded-lg focus-visible:outline-3 focus-visible:outline-brand" aria-label="Dawa, accueil">
+          <Link
+            to={profil ? espaceDe(profil) : '/'}
+            className="rounded-lg focus-visible:outline-3 focus-visible:outline-brand"
+            aria-label={profil ? 'Dawa, mon espace' : 'Dawa, accueil'}
+          >
             <Logo />
           </Link>
           {titre && (

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import type { Repere } from '../components/Carte'
 import { Carte } from '../components/CarteLazy'
 import { Reveal, ThemeToggle } from '../components/effets'
@@ -35,7 +35,7 @@ const ETAPES = [
 ]
 
 export default function Home() {
-  const { profil } = useAuth()
+  const { profil, pret } = useAuth()
   const [pharmacies, setPharmacies] = useState<Pharmacie[]>([])
 
   useEffect(() => {
@@ -59,6 +59,9 @@ export default function Home() {
 
   const lienPatient = profil ? espaceDe(profil) : '/connexion?mode=inscription&role=patient'
   const lienPharmacie = profil ? espaceDe(profil) : '/connexion?mode=inscription&role=pharmacie'
+
+  // Connecté : l'accueil public n'a plus d'intérêt, on va directement à son espace
+  if (pret && profil) return <Navigate to={espaceDe(profil)} replace />
 
   return (
     <div className="min-h-dvh bg-surface">
