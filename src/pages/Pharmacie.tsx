@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Repere } from '../components/Carte'
 import { Carte } from '../components/CarteLazy'
+import { AnimatedNumber, Segmented, SuccessCheck, useToast, vibrer } from '../components/effets'
 import { Layout, LiveBadge } from '../components/Layout'
 import { CheckIcon, ClockIcon, InboxIcon, ListIcon, MapIcon, PinIcon, PowerIcon, UserIcon } from '../components/icons'
 import { useAuth } from '../lib/auth'
@@ -25,6 +26,8 @@ export default function Pharmacie() {
   const [basculeEnCours, setBasculeEnCours] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const premier = useRef(true)
+  const connus = useRef<Set<string>>(new Set())
+  const { notifier } = useToast()
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000)
@@ -53,16 +56,21 @@ export default function Pharmacie() {
     setChargement(false)
     if (!data) return
     setNow(Date.now())
-    setDemandes((avant) => {
-      if (!premier.current) {
-        const connus = new Set(avant.map((d) => d.id))
-        const arrives = data.filter((d) => !connus.has(d.id)).map((d) => d.id)
-        if (arrives.length) setNouveaux((n) => new Set([...n, ...arrives]))
-      }
-      premier.current = false
-      return data as Demande[]
-    })
-  }, [])
+    const liste = data as Demande[]
+    const arrives = liste.filter((d) => !connus.current.has(d.id))
+    if (!premier.current && arrives.length) {
+      setNouveaux((n) => new Set([...n, ...arrives.map((d) => d.id)]))
+      const d = arrives[0]
+      notifier(
+        arrives.length > 1 ? `${arrives.length} nouvelles demandes` : `Nouvelle demande : ${d.medicament}`,
+        d.quartier ? `Patient à ${d.quartier}` : undefined,
+      )
+      vibrer()
+    }
+    connus.current = new Set(liste.map((d) => d.id))
+    premier.current = false
+    setDemandes(liste)
+  }, [notifier])
 
   useEffect(() => {
     chargerDemandes()
@@ -149,6 +157,14 @@ export default function Pharmacie() {
     return liste
   }, [visibles, maPosition, pharmacie])
 
+  // Compteur dans le titre de l'onglet : utile quand la pharmacie a plusieurs onglets ouverts
+  useEffect(() => {
+    document.title = aTraiter.length ? `(${aTraiter.length}) Dawa · Espace pharmacie` : 'Dawa · Espace pharmacie'
+    return () => {
+      document.title = 'Dawa · Trouvez votre médicament à Nouakchott'
+    }
+  }, [aTraiter.length])
+
   function marquer(demandeId: string, r: Omit<Reponse, 'created_at'>) {
     setRepondues((m) => new Map(m).set(demandeId, { ...r, created_at: new Date().toISOString() }))
   }
@@ -190,10 +206,10 @@ export default function Pharmacie() {
                 aria-checked={pharmacie.ouverte}
                 onClick={basculerOuverture}
                 disabled={basculeEnCours}
-                className="mt-5 flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left transition-colors hover:bg-canvas focus-visible:outline-3 focus-visible:outline-brand disabled:opacity-60"
+                className="mt-5 flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left transition-colors hover:bg-surface-2 focus-visible:outline-3 focus-visible:outline-brand disabled:opacity-60"
               >
                 <span
-                  className={`grid size-10 shrink-0 place-items-center rounded-xl ${pharmacie.ouverte ? 'bg-brand-50 text-brand-dark' : 'bg-canvas text-muted'}`}
+                  className={`grid size-10 shrink-0 place-items-center rounded-xl ${pharmacie.ouverte ? 'bg-brand-50 text-brand-ink' : 'bg-surface-2 text-muted'}`}
                 >
                   <PowerIcon className="size-5" />
                 </span>
@@ -216,10 +232,10 @@ export default function Pharmacie() {
           </section>
 
           <section className="grid gap-3" aria-label="Chiffres du jour">
-            <div className="rounded-2xl bg-brand-darker p-5 text-white">
+            <div className="rounded-2xl bg-deep p-5 text-white">
               <p className="text-sm font-semibold text-brand-100">À traiter</p>
               <p className="mt-1 text-5xl leading-none font-extrabold tracking-tight" aria-live="polite">
-                {aTraiter.length}
+                <AnimatedNumber value={aTraiter.length} />
               </p>
               <p className="mt-2 text-sm text-white/80">
                 {aTraiter.length === 0
@@ -231,11 +247,11 @@ export default function Pharmacie() {
             </div>
             <div className="card grid grid-cols-2 divide-x divide-line">
               <div className="p-4">
-                <p className="text-2xl font-extrabold text-ink">{demandes.length}</p>
+                <p className="text-2xl font-extrabold text-ink"><AnimatedNumber value={demandes.length} /></p>
                 <p className="text-sm text-muted">demandes ouvertes</p>
               </div>
               <div className="p-4">
-                <p className="text-2xl font-extrabold text-ink">{reponsesDuJour}</p>
+                <p className="text-2xl font-extrabold text-ink"><AnimatedNumber value={reponsesDuJour} /></p>
                 <p className="text-sm text-muted">réponses aujourd’hui</p>
               </div>
             </div>
@@ -245,53 +261,47 @@ export default function Pharmacie() {
         {/* Colonne droite : file des demandes */}
         <section className="mt-8 lg:mt-0" aria-label="Demandes des patients">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div role="tablist" aria-label="Filtrer les demandes" className="grid grid-cols-2 gap-1 rounded-xl bg-line/60 p-1">
-              {(
-                [
-                  { v: 'a-traiter', t: 'À traiter', n: aTraiter.length },
-                  { v: 'repondues', t: 'Répondues', n: dejaRepondues.length },
-                ] as const
-              ).map(({ v, t, n }) => (
-                <button
-                  key={v}
-                  role="tab"
-                  type="button"
-                  aria-selected={onglet === v}
-                  onClick={() => setOnglet(v)}
-                  className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-brand ${
-                    onglet === v ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  {t}
-                  <span
-                    className={`min-w-6 rounded-full px-1.5 py-0.5 text-xs ${onglet === v ? 'bg-brand-50 text-brand-darker' : 'bg-surface/60'}`}
-                  >
-                    {n}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div className="flex gap-1 rounded-xl bg-line/60 p-1" role="group" aria-label="Affichage">
-              {(
-                [
-                  { v: 'liste', t: 'Liste', I: ListIcon },
-                  { v: 'carte', t: 'Carte', I: MapIcon },
-                ] as const
-              ).map(({ v, t, I }) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={vue === v}
-                  onClick={() => setVue(v)}
-                  className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-brand ${
-                    vue === v ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  <I className="size-4" />
-                  {t}
-                </button>
-              ))}
-            </div>
+            <Segmented<Onglet>
+              label="Filtrer les demandes"
+              value={onglet}
+              onChange={setOnglet}
+              taille="sm"
+              options={[
+                {
+                  value: 'a-traiter',
+                  label: (
+                    <>
+                      À traiter
+                      <span className={`min-w-6 rounded-full px-1.5 py-0.5 text-xs ${onglet === 'a-traiter' ? 'bg-brand-50 text-brand-ink' : 'bg-surface/60'}`}>
+                        <AnimatedNumber value={aTraiter.length} />
+                      </span>
+                    </>
+                  ),
+                },
+                {
+                  value: 'repondues',
+                  label: (
+                    <>
+                      Répondues
+                      <span className={`min-w-6 rounded-full px-1.5 py-0.5 text-xs ${onglet === 'repondues' ? 'bg-brand-50 text-brand-ink' : 'bg-surface/60'}`}>
+                        <AnimatedNumber value={dejaRepondues.length} />
+                      </span>
+                    </>
+                  ),
+                },
+              ]}
+            />
+            <Segmented<Vue>
+              label="Affichage"
+              role="group"
+              value={vue}
+              onChange={setVue}
+              taille="sm"
+              options={[
+                { value: 'liste', label: <><ListIcon className="size-4" />Liste</> },
+                { value: 'carte', label: <><MapIcon className="size-4" />Carte</> },
+              ]}
+            />
           </div>
 
           {vue === 'carte' && (
@@ -380,6 +390,7 @@ function CarteDemande({
   const [prix, setPrix] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [juste, setJuste] = useState(false)
   const repondu = reponse !== undefined
 
   async function repondre(disponible: boolean) {
@@ -394,6 +405,7 @@ function CarteDemande({
     const { error } = await supabase.from('reponses').insert({ demande_id: demande.id, pharmacie_id: pharmacieId, ...valeur })
     setEnvoi(false)
     if (!error) {
+      setJuste(true)
       onRepondu(valeur)
       return
     }
@@ -414,7 +426,7 @@ function CarteDemande({
   return (
     <li
       id={`demande-${demande.id}`}
-      className={`card-enter card flex flex-col p-5 ${nouvelle && !repondu ? 'card-new' : ''} ${active ? 'ring-2 ring-brand' : ''}`}
+      className={`card-enter card lift flex flex-col p-5 ${nouvelle && !repondu ? 'card-new' : ''} ${active ? 'ring-2 ring-brand' : ''}`}
     >
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-2xl leading-tight font-extrabold tracking-tight break-words text-ink">{demande.medicament}</p>
@@ -439,9 +451,9 @@ function CarteDemande({
 
       {repondu ? (
         <div className="card-enter mt-4 flex items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3">
-          <span className="flex items-center gap-2 font-bold text-brand-darker">
+          <span className="flex items-center gap-2 font-bold text-brand-ink">
             <span className="grid size-7 place-items-center rounded-full bg-brand-dark text-white">
-              <CheckIcon className="size-4" />
+              <SuccessCheck animer={juste} />
             </span>
             Répondu
           </span>

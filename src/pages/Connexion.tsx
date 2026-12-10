@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } f
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import type { Repere } from '../components/Carte'
 import { Carte } from '../components/CarteLazy'
+import { Segmented, ThemeToggle } from '../components/effets'
 import { Chargement, Logo } from '../components/Layout'
 import { CheckCircleIcon, EyeIcon, EyeOffIcon, PinIcon, PlusIcon, SearchIcon, StoreIcon } from '../components/icons'
 import { espaceDe, useAuth } from '../lib/auth'
@@ -25,9 +26,9 @@ export default function Connexion() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="relative hidden overflow-hidden bg-brand-darker p-12 text-white lg:flex lg:flex-col">
+      <aside className="relative hidden overflow-hidden bg-deep p-12 text-white lg:flex lg:flex-col">
         <Link to="/" className="inline-flex w-fit items-center gap-2 rounded-lg focus-visible:outline-3 focus-visible:outline-white">
-          <span className="grid size-11 place-items-center rounded-xl bg-white text-brand-dark">
+          <span className="grid size-11 place-items-center rounded-xl bg-white text-forest">
             <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
               <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="currentColor" />
             </svg>
@@ -57,11 +58,14 @@ export default function Connexion() {
       </aside>
 
       <main className="mx-auto w-full max-w-lg px-5 pt-8 pb-16 lg:max-w-xl lg:px-12 lg:pt-16">
-        <Link to="/" className="inline-flex rounded-lg focus-visible:outline-3 focus-visible:outline-brand lg:hidden" aria-label="Dawa, accueil">
-          <Logo />
-        </Link>
+        <div className="flex items-center justify-between lg:justify-end">
+          <Link to="/" className="inline-flex rounded-lg focus-visible:outline-3 focus-visible:outline-brand lg:hidden" aria-label="Dawa, accueil">
+            <Logo />
+          </Link>
+          <ThemeToggle />
+        </div>
 
-        <h1 className="mt-8 text-3xl font-extrabold tracking-tight text-ink lg:mt-0">
+        <h1 className="mt-6 text-3xl font-extrabold tracking-tight text-ink lg:mt-4">
           {mode === 'connexion' ? 'Bon retour sur Dawa' : 'Créer votre compte'}
         </h1>
         <p className="mt-2 text-muted">
@@ -70,22 +74,17 @@ export default function Connexion() {
             : 'Une minute suffit. Choisissez d’abord votre profil.'}
         </p>
 
-        <div role="tablist" aria-label="Connexion ou inscription" className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-line/60 p-1">
-          {(['connexion', 'inscription'] as Mode[]).map((m) => (
-            <button
-              key={m}
-              role="tab"
-              type="button"
-              aria-selected={mode === m}
-              onClick={() => setMode(m)}
-              className={`min-h-11 rounded-lg font-bold transition-colors focus-visible:outline-3 focus-visible:outline-brand ${
-                mode === m ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'
-              }`}
-            >
-              {m === 'connexion' ? 'Se connecter' : 'Créer un compte'}
-            </button>
-          ))}
-        </div>
+        <Segmented<Mode>
+          className="mt-6"
+          pleineLargeur
+          label="Connexion ou inscription"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'connexion', label: 'Se connecter' },
+            { value: 'inscription', label: 'Créer un compte' },
+          ]}
+        />
 
         <div className="mt-6">
           {mode === 'connexion' ? (
@@ -136,7 +135,7 @@ function ChampMotDePasse({
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
           aria-pressed={visible}
-          className="absolute top-1/2 right-1.5 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-3 focus-visible:outline-brand"
+          className="absolute top-1/2 right-1.5 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-3 focus-visible:outline-brand"
         >
           {visible ? <EyeOffIcon className="size-5" /> : <EyeIcon className="size-5" />}
         </button>
@@ -230,12 +229,12 @@ function FormConnexion({ onInscription }: { onInscription: () => void }) {
           {erreur}
         </p>
       )}
-      <button type="submit" className="btn btn-primary btn-lg" disabled={envoi || !email || !motDePasse}>
+      <button type="submit" className="btn btn-primary btn-lg shine" disabled={envoi || !email || !motDePasse}>
         {envoi ? 'Connexion…' : 'Se connecter'}
       </button>
       <p className="text-center text-muted">
         Pas encore de compte ?{' '}
-        <button type="button" onClick={onInscription} className="rounded font-bold text-brand-dark underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-brand">
+        <button type="button" onClick={onInscription} className="rounded font-bold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-brand">
           Créer un compte
         </button>
       </p>
@@ -334,7 +333,7 @@ function FormInscription({ roleInitial }: { roleInitial: Role }) {
   if (aConfirmer) {
     return (
       <div className="card-enter card p-6 text-center">
-        <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-brand-dark">
+        <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-brand-ink">
           <CheckCircleIcon className="size-8" />
         </span>
         <h2 className="mt-4 text-xl font-extrabold text-ink">Vérifiez votre boîte mail</h2>
@@ -359,8 +358,8 @@ function FormInscription({ roleInitial }: { roleInitial: Role }) {
           ).map(({ v, titre, texte, Icone }) => (
             <label key={v} className="cursor-pointer">
               <input type="radio" name="role" value={v} checked={role === v} onChange={() => setRole(v)} className="peer sr-only" />
-              <span className="flex h-full flex-col gap-3 rounded-2xl border-2 border-line bg-surface p-4 transition-colors peer-checked:border-brand peer-checked:bg-brand-50 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand hover:border-brand/50">
-                <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-dark">
+              <span className="lift flex h-full flex-col gap-3 rounded-2xl border-2 border-line bg-surface p-4 peer-checked:border-brand peer-checked:bg-brand-50 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand hover:border-brand/50">
+                <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-ink">
                   <Icone className="size-5" />
                 </span>
                 <span>
@@ -429,29 +428,20 @@ function FormInscription({ roleInitial }: { roleInitial: Role }) {
       </Champ>
 
       {role === 'pharmacie' && (
-        <section className="card-enter grid gap-4 rounded-2xl bg-canvas p-4 ring-1 ring-line">
+        <section className="card-enter grid gap-4 rounded-2xl bg-surface-2 p-4 ring-1 ring-line">
           <h2 className="text-lg font-extrabold text-ink">Votre pharmacie</h2>
-          <div role="radiogroup" aria-label="Pharmacie" className="grid grid-cols-2 gap-1 rounded-xl bg-line/60 p-1">
-            {(
-              [
-                { v: 'existante', t: 'Dans la liste' },
-                { v: 'nouvelle', t: 'Ajouter la mienne' },
-              ] as const
-            ).map(({ v, t }) => (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                aria-checked={choix === v}
-                onClick={() => setChoix(v)}
-                className={`min-h-11 rounded-lg text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-brand ${
-                  choix === v ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+          <Segmented<ChoixPharmacie>
+            pleineLargeur
+            taille="sm"
+            role="radiogroup"
+            label="Pharmacie"
+            value={choix}
+            onChange={setChoix}
+            options={[
+              { value: 'existante', label: 'Dans la liste' },
+              { value: 'nouvelle', label: 'Ajouter la mienne' },
+            ]}
+          />
 
           {choix === 'existante' ? (
             <fieldset>
@@ -472,7 +462,7 @@ function FormInscription({ roleInitial }: { roleInitial: Role }) {
                         className="peer sr-only"
                       />
                       <span className="flex min-h-14 items-center gap-3 rounded-xl border-2 border-line bg-surface px-4 py-2 transition-colors peer-checked:border-brand peer-checked:bg-brand-50 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand peer-disabled:opacity-50 hover:border-brand/50">
-                        <StoreIcon className="size-5 shrink-0 text-brand-dark" />
+                        <StoreIcon className="size-5 shrink-0 text-brand-ink" />
                         <span className="min-w-0 flex-1">
                           <span className="block font-bold text-ink">{p.nom}</span>
                           <span className="block text-sm text-muted">{p.quartier}</span>
@@ -525,7 +515,7 @@ function FormInscription({ roleInitial }: { roleInitial: Role }) {
               </fieldset>
               <div>
                 <p className="field-label flex items-center gap-2">
-                  <PinIcon className="size-5 text-brand-dark" /> Position exacte
+                  <PinIcon className="size-5 text-brand-ink" /> Position exacte
                 </p>
                 <p className="field-hint">Touchez la carte à l’endroit de votre pharmacie.</p>
                 <Carte
@@ -547,7 +537,7 @@ function FormInscription({ roleInitial }: { roleInitial: Role }) {
         </p>
       )}
 
-      <button type="submit" className="btn btn-primary btn-lg" disabled={envoi}>
+      <button type="submit" className="btn btn-primary btn-lg shine" disabled={envoi}>
         {envoi ? (
           'Création du compte…'
         ) : (

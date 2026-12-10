@@ -1,63 +1,156 @@
 @import "tailwindcss";
 
+/* Le mode sombre suit [data-theme="dark"] posé sur <html> (voir index.html) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* =====================================================================
+   JETONS
+   Primitives fixes (identiques dans les deux thèmes) + couche sémantique
+   (--c-*) qui bascule. Contrastes mesurés avec scripts/contrast.py.
+   ===================================================================== */
+
 @theme {
   --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-
-  /* Vert santé Dawa : brand = accents, icônes, repères ; brand-dark = surfaces avec texte blanc */
-  --color-brand: #0F9D58;
-  --color-brand-dark: #0B7D46;
-  --color-brand-darker: #08653A;
-  --color-brand-50: #EAF6EF;
-  --color-brand-100: #D3EEDF;
-
-  /* Neutres légèrement chauds */
-  --color-ink: #1C2421;
-  --color-muted: #5A6560;
-  --color-line: #E3E7E4;
-  --color-canvas: #F5F7F5;
-  --color-surface: #FFFFFF;
-
-  /* Statuts */
-  --color-danger: #B42318;
-  --color-danger-50: #FDEDEC;
-  --color-warn: #8A5A00;
-  --color-warn-50: #FFF4DC;
-  --color-me: #2563EB;
-
   --breakpoint-xs: 23.75rem;
 
-  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 8px 24px -12px rgb(16 24 20 / 0.12);
-  --shadow-pop: 0 2px 6px rgb(16 24 20 / 0.08), 0 16px 40px -12px rgb(16 24 20 / 0.24);
+  /* Fixes : surfaces vertes pleines avec texte blanc (5,20:1 et 7,16:1) */
+  --color-brand-dark: #0B7D46;
+  --color-brand-hover: #08653A;
+  --color-forest: #08653A;
+  --color-brand-100: #A7E9C4;
 }
 
-/* Motion tokens (transitions.dev) + jetons locaux */
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+
+  --color-brand: var(--c-brand);
+  --color-brand-50: var(--c-brand-tint);
+  --color-brand-ink: var(--c-brand-ink);
+  --color-deep: var(--c-deep);
+
+  --color-danger: var(--c-danger);
+  --color-danger-50: var(--c-danger-tint);
+  --color-warn: var(--c-warn);
+  --color-warn-50: var(--c-warn-tint);
+  --color-me: var(--c-me);
+
+  --shadow-card: var(--c-shadow-card);
+  --shadow-pop: var(--c-shadow-pop);
+}
+
 :root {
+  color-scheme: light;
+
+  --c-canvas: #F5F7F5;
+  --c-surface: #FFFFFF;
+  --c-surface-2: #F0F3F1;
+  --c-line: #E3E7E4;
+  --c-line-strong: #8A9690;
+  --c-ink: #1C2421;
+  --c-muted: #5A6560;
+
+  --c-brand: #0F9D58;
+  --c-brand-tint: #EAF6EF;
+  --c-brand-ink: #08653A;
+  --c-deep: #08653A;
+
+  --c-danger: #B42318;
+  --c-danger-tint: #FDEDEC;
+  --c-warn: #8A5A00;
+  --c-warn-tint: #FFF4DC;
+  --c-me: #2563EB;
+
+  --c-shadow-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 8px 24px -12px rgb(16 24 20 / 0.12);
+  --c-shadow-pop: 0 2px 6px rgb(16 24 20 / 0.08), 0 16px 40px -12px rgb(16 24 20 / 0.24);
+  --c-glow: rgb(15 157 88 / 0.35);
+  --shadow-glow: 0 8px 24px -8px var(--c-glow);
+  --c-map-filter: saturate(0.55) contrast(0.95) brightness(1.03);
+
+  --shimmer-base: #5A6560;
+  --shimmer-highlight: #0F9D58;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --c-canvas: #0E1311;
+  --c-surface: #161C19;
+  --c-surface-2: #1D2521;
+  --c-line: #2A3430;
+  --c-line-strong: #64726B;
+  --c-ink: #E6EDE9;
+  --c-muted: #9AA8A1;
+
+  --c-brand: #22B46C;
+  --c-brand-tint: #13291F;
+  --c-brand-ink: #7EDDA8;
+  --c-deep: #0F4A2E;
+
+  --c-danger: #F4A097;
+  --c-danger-tint: #3A1714;
+  --c-warn: #F2C46B;
+  --c-warn-tint: #3A2C10;
+  --c-me: #5B8CFF;
+
+  --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --c-shadow-pop: 0 2px 6px rgb(0 0 0 / 0.45), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+  --c-glow: rgb(34 180 108 / 0.4);
+  /* Inverse le fond OSM puis rétablit les teintes : carte sombre lisible */
+  --c-map-filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.45);
+
+  --shimmer-base: #9AA8A1;
+  --shimmer-highlight: #7EDDA8;
+}
+
+/* Mouvement (transitions.dev) + jetons locaux */
+:root {
+  --duration-stagger: 40ms;
+  --duration-micro: 80ms;
   --duration-quick: 150ms;
   --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
   --duration-very-slow: 500ms;
   --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: ease-in-out;
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --distance-micro: 4px;
+  --distance-base: 8px;
   --distance-medium: 12px;
+  --distance-large: 30px;
+  --blur-small: 2px;
   --blur-medium: 3px;
+  --blur-large: 8px;
+  --scale-large: 0.96;
+
   --duration-halo: 2400ms;
   --duration-ping: 1800ms;
+  --duration-shine: 900ms;
   --radar-delay-1: 800ms;
   --radar-delay-2: 1600ms;
   --radius-full: 9999px;
   --halo-width: 3px;
   --border-strong: 2px;
+  --hairline: 1px;
+  --lift: -2px;
   --pin-tail: 6px;
   --pin-dot: 18px;
   --pin-ring: 4px;
-  --hairline: 1px;
   --map-height: 280px;
   --map-height-lg: 360px;
   --map-height-hero: 480px;
 
   --shimmer-dur: 2000ms;
-  --shimmer-base: #5A6560;
-  --shimmer-highlight: #0F9D58;
   --shimmer-band: 400%;
   --shimmer-ease: linear;
+
+  --check-rotate-from: -45deg;
 }
 
 html {
@@ -68,15 +161,38 @@ body {
   @apply bg-canvas text-ink font-sans antialiased;
 }
 
-/* ================= Composants ================= */
+/* Changement de thème : fondu doux des couleurs, sans animer la mise en page */
+.theme-transition,
+.theme-transition * {
+  transition-property: background-color, border-color, color, fill, box-shadow !important;
+  transition-duration: var(--duration-medium) !important;
+  transition-timing-function: var(--ease-in-out) !important;
+}
+
+/* =====================================================================
+   COMPOSANTS
+   ===================================================================== */
 @layer components {
   .card {
     @apply rounded-2xl border border-line/70 bg-surface shadow-card;
   }
 
+  /* Carte cliquable qui se soulève au survol */
+  .lift {
+    transition-property: transform, box-shadow, border-color, background-color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-smooth-out);
+  }
+  @media (hover: hover) {
+    .lift:hover {
+      transform: translateY(var(--lift));
+      box-shadow: var(--c-shadow-pop);
+    }
+  }
+
   .btn {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-bold select-none;
-    transition-property: background-color, border-color, color, transform, opacity;
+    @apply relative inline-flex min-h-12 items-center justify-center gap-2 overflow-hidden rounded-xl px-5 text-base font-bold select-none;
+    transition-property: background-color, border-color, color, transform, opacity, box-shadow;
     transition-duration: var(--duration-quick);
   }
   .btn:focus-visible {
@@ -92,16 +208,42 @@ body {
     @apply min-h-14 rounded-2xl text-lg;
   }
   .btn-primary {
-    @apply bg-brand-dark text-white hover:bg-brand-darker;
+    @apply bg-brand-dark text-white hover:bg-brand-hover;
+  }
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: var(--shadow-glow);
   }
   .btn-secondary {
     @apply border border-line bg-surface text-ink hover:border-brand/60 hover:bg-brand-50;
   }
   .btn-ghost {
-    @apply text-muted hover:bg-canvas hover:text-ink;
+    @apply text-muted hover:bg-surface-2 hover:text-ink;
   }
   .btn-danger-ghost {
     @apply text-danger hover:bg-danger-50;
+  }
+  /* Bouton blanc posé sur un panneau vert profond */
+  .btn-on-deep {
+    @apply bg-white text-forest hover:bg-white/90;
+  }
+  .btn-outline-on-deep {
+    @apply border border-white/30 text-white hover:bg-white/10;
+  }
+
+  /* Reflet qui balaie le bouton principal au survol */
+  .shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    .shine:hover::after {
+      transform: translateX(120%);
+      transition: transform var(--duration-shine) var(--ease-smooth-out);
+    }
   }
 
   .field-label {
@@ -111,19 +253,19 @@ body {
     @apply mt-1 text-sm text-muted;
   }
   .field {
-    @apply mt-2 block h-14 w-full rounded-xl border border-line bg-surface px-4 text-lg text-ink transition-colors placeholder:text-muted/70;
+    @apply mt-2 block h-14 w-full rounded-xl border border-line-strong/70 bg-surface px-4 text-lg text-ink transition-colors placeholder:text-muted/80;
   }
   .field:hover:not(:disabled) {
-    @apply border-muted/50;
+    @apply border-line-strong;
   }
   .field:focus {
     @apply border-brand ring-4 ring-brand/15 outline-none;
   }
   .field[aria-invalid="true"] {
-    @apply border-danger ring-4 ring-danger/10;
+    @apply border-danger ring-4 ring-danger/15;
   }
   .field:disabled {
-    @apply bg-canvas opacity-60;
+    @apply bg-surface-2 opacity-60;
   }
 
   .chip {
@@ -131,7 +273,7 @@ body {
   }
   .peer:checked + .chip,
   .chip[aria-pressed="true"] {
-    @apply border-brand bg-brand-50 text-brand-darker;
+    @apply border-brand bg-brand-50 text-brand-ink;
   }
   .peer:focus-visible + .chip {
     @apply outline-3 outline-offset-2 outline-brand;
@@ -141,10 +283,10 @@ body {
     @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold;
   }
   .badge-dispo {
-    @apply bg-brand-50 text-brand-darker;
+    @apply bg-brand-50 text-brand-ink;
   }
   .badge-rupture {
-    @apply bg-canvas text-muted;
+    @apply bg-surface-2 text-muted;
   }
 
   .alert-error {
@@ -152,9 +294,13 @@ body {
   }
 }
 
-/* ================= Animations ================= */
+/* =====================================================================
+   EFFETS (transitions.dev)
+   ===================================================================== */
+
+/* Arrivée d'une carte en direct */
 .card-enter {
-  animation: card-enter var(--duration-very-slow) var(--ease-smooth-out) both;
+  animation: card-enter var(--duration-very-slow) var(--ease-smooth-out) backwards;
 }
 @keyframes card-enter {
   from {
@@ -170,11 +316,145 @@ body {
 }
 
 .card-new {
-  animation: card-new var(--duration-halo) var(--ease-smooth-out) both;
+  animation: card-new var(--duration-halo) var(--ease-smooth-out) backwards;
 }
 @keyframes card-new {
-  0%, 30% { box-shadow: 0 0 0 var(--halo-width) rgb(15 157 88 / 0.35), var(--shadow-card); }
-  100% { box-shadow: 0 0 0 0 rgb(15 157 88 / 0), var(--shadow-card); }
+  0%, 30% { box-shadow: 0 0 0 var(--halo-width) var(--c-glow), var(--c-shadow-card); }
+  100% { box-shadow: 0 0 0 0 transparent, var(--c-shadow-card); }
+}
+
+/* Texts reveal (#18) : lignes qui montent en décalé */
+.t-stagger > * {
+  animation: t-stagger-in var(--duration-very-slow) var(--ease-smooth-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--duration-micro));
+}
+@keyframes t-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-medium));
+    filter: blur(var(--blur-medium));
+  }
+}
+
+/* Apparition au défilement */
+.reveal {
+  opacity: 0;
+  transform: translateY(var(--distance-large));
+  transition:
+    opacity var(--duration-very-slow) var(--ease-smooth-out),
+    transform var(--duration-very-slow) var(--ease-smooth-out);
+  transition-delay: calc(var(--i, 0) * var(--duration-micro));
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Icon swap (#09) */
+.t-icon-swap {
+  position: relative;
+  display: inline-grid;
+}
+.t-icon-swap .t-icon {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--duration-fast) var(--ease-in-out),
+    filter var(--duration-fast) var(--ease-in-out),
+    transform var(--duration-fast) var(--ease-in-out);
+}
+.t-icon-swap[data-state="a"] .t-icon[data-icon="a"],
+.t-icon-swap[data-state="b"] .t-icon[data-icon="b"] {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1) rotate(0);
+}
+.t-icon-swap[data-state="a"] .t-icon[data-icon="b"],
+.t-icon-swap[data-state="b"] .t-icon[data-icon="a"] {
+  opacity: 0;
+  filter: blur(var(--blur-small));
+  transform: scale(0.25) rotate(-90deg);
+}
+
+/* Tabs sliding (#16) : la pastille glisse entre les options */
+.t-tabs {
+  position: relative;
+  isolation: isolate;
+}
+.t-tabs-pill {
+  position: absolute;
+  left: 0;
+  z-index: -1;
+  border-radius: 0.5rem;
+  background: var(--c-surface);
+  box-shadow: var(--c-shadow-card);
+  transition:
+    transform var(--duration-fast) var(--ease-smooth-out),
+    width var(--duration-fast) var(--ease-smooth-out);
+  pointer-events: none;
+}
+[data-theme="dark"] .t-tabs-pill {
+  background: var(--c-surface-2);
+}
+
+/* Toast (#22) */
+.t-toast {
+  opacity: 0;
+  transform: translateY(var(--distance-medium)) scale(var(--scale-large));
+  filter: blur(var(--blur-small));
+  transition:
+    opacity var(--duration-medium) var(--ease-smooth-out),
+    transform var(--duration-medium) var(--ease-smooth-out),
+    filter var(--duration-medium) var(--ease-smooth-out);
+}
+.t-toast.is-open {
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+  transition-duration: var(--duration-slow);
+}
+
+/* Success check (#10) */
+.t-success-check {
+  display: inline-block;
+  transform-origin: center;
+}
+.t-success-check svg {
+  display: block;
+  overflow: visible;
+}
+.t-success-check svg path {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 0;
+}
+.t-success-check[data-state="in"] {
+  animation:
+    t-check-fade var(--duration-fast) var(--ease-in-out) both,
+    t-check-rotate var(--duration-very-slow) var(--ease-bounce) both,
+    t-check-blur var(--duration-slow) var(--ease-smooth-out) both;
+}
+.t-success-check[data-state="in"] svg path {
+  stroke-dashoffset: 20;
+  animation: t-check-draw var(--duration-slow) var(--ease-smooth-out) var(--duration-quick) forwards;
+}
+@keyframes t-check-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes t-check-rotate { from { transform: rotate(var(--check-rotate-from)) scale(0.6); } to { transform: none; } }
+@keyframes t-check-blur { from { filter: blur(var(--blur-large)); } to { filter: blur(0); } }
+@keyframes t-check-draw { to { stroke-dashoffset: 0; } }
+
+/* Number subtle change (#36) */
+.t-number {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.t-number.is-animating {
+  animation: t-number-in var(--duration-slow) var(--ease-smooth-out) both;
+}
+@keyframes t-number-in {
+  from {
+    transform: translateY(calc(var(--distance-base) * var(--dir, 1)));
+    opacity: 0;
+    filter: blur(var(--blur-small));
+  }
 }
 
 .live-dot {
@@ -193,7 +473,7 @@ body {
   100% { transform: scale(2.6); opacity: 0; }
 }
 
-/* Shimmer text (transitions.dev #15) */
+/* Shimmer text (#15) */
 .t-shimmer {
   position: relative;
   display: inline-block;
@@ -229,7 +509,7 @@ body {
   position: absolute;
   inset: 0;
   border-radius: var(--radius-full);
-  border: var(--border-strong) solid var(--color-brand);
+  border: var(--border-strong) solid var(--c-brand);
   animation: radar var(--duration-halo) var(--ease-smooth-out) infinite;
   opacity: 0;
 }
@@ -240,7 +520,16 @@ body {
   100% { transform: scale(1.6); opacity: 0; }
 }
 
-/* ================= Carte (Leaflet) ================= */
+/* Halo d'ambiance derrière le héros */
+.aura {
+  background:
+    radial-gradient(40% 50% at 80% 20%, color-mix(in oklab, var(--c-brand) 18%, transparent), transparent 70%),
+    radial-gradient(35% 45% at 10% 90%, color-mix(in oklab, var(--c-brand) 10%, transparent), transparent 70%);
+}
+
+/* =====================================================================
+   CARTE (Leaflet)
+   ===================================================================== */
 .map {
   height: var(--map-height);
   isolation: isolate;
@@ -254,19 +543,27 @@ body {
 @media (min-width: 64rem) {
   .map--hero { height: var(--map-height-hero); }
 }
-/* Fond OSM adouci pour laisser les repères verts mener */
 .leaflet-tile-pane {
-  filter: saturate(0.55) contrast(0.95) brightness(1.03);
+  filter: var(--c-map-filter);
 }
 .leaflet-container {
   font-family: var(--font-sans);
-  background: var(--color-canvas);
+  background: var(--c-canvas);
 }
 .leaflet-control-attribution {
   font-size: 0.625rem;
 }
-.leaflet-control-zoom a {
-  color: var(--color-ink) !important;
+[data-theme="dark"] .leaflet-control-attribution {
+  background: rgb(22 28 25 / 0.8) !important;
+  color: var(--c-muted);
+}
+[data-theme="dark"] .leaflet-control-attribution a {
+  color: var(--c-brand-ink);
+}
+.leaflet-bar a {
+  background: var(--c-surface) !important;
+  color: var(--c-ink) !important;
+  border-color: var(--c-line) !important;
 }
 
 .pin-wrap {
@@ -283,13 +580,13 @@ body {
   gap: 0.25rem;
   padding: 0.25rem 0.5rem 0.25rem 0.3rem;
   border-radius: var(--radius-full);
-  background: var(--color-surface);
-  color: var(--color-ink);
+  background: var(--c-surface);
+  color: var(--c-ink);
   font-size: 0.8125rem;
   font-weight: 800;
   line-height: 1;
   white-space: nowrap;
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--c-shadow-pop);
   transition: transform var(--duration-fast) var(--ease-smooth-out);
   cursor: pointer;
 }
@@ -305,13 +602,18 @@ body {
   border-radius: 0 0 0.15rem 0;
   z-index: -1;
 }
+@media (hover: hover) {
+  .pin:hover {
+    transform: translate(-50%, calc(-100% - var(--pin-tail))) scale(1.08);
+  }
+}
 .pin svg {
   width: 1.25rem;
   height: 1.25rem;
   padding: 0.2rem;
   border-radius: var(--radius-full);
-  background: var(--color-brand-50);
-  color: var(--color-brand-dark);
+  background: var(--c-brand-tint);
+  color: var(--c-brand-ink);
   flex: none;
 }
 .pin--seul {
@@ -319,25 +621,25 @@ body {
 }
 .pin--dispo {
   background: var(--color-brand-dark);
-  color: var(--color-surface);
+  color: white;
 }
 .pin--dispo svg {
   background: rgb(255 255 255 / 0.18);
-  color: var(--color-surface);
+  color: white;
 }
 .pin--rupture {
-  color: var(--color-muted);
+  color: var(--c-muted);
 }
 .pin--rupture svg {
-  background: var(--color-canvas);
-  color: var(--color-muted);
+  background: var(--c-surface-2);
+  color: var(--c-muted);
 }
 .pin--fermee {
   opacity: 0.6;
 }
 .pin--demande svg {
-  background: var(--color-warn-50);
-  color: var(--color-warn);
+  background: var(--c-warn-tint);
+  color: var(--c-warn);
 }
 .pin.is-active {
   transform: translate(-50%, calc(-100% - var(--pin-tail))) scale(1.12);
@@ -352,19 +654,41 @@ body {
   height: var(--pin-dot);
   transform: translate(-50%, -50%);
   border-radius: var(--radius-full);
-  background: var(--color-me);
-  border: var(--border-strong) solid var(--color-surface);
-  box-shadow: 0 0 0 var(--pin-ring) rgb(37 99 235 / 0.2);
+  background: var(--c-me);
+  border: var(--border-strong) solid white;
+  box-shadow: 0 0 0 var(--pin-ring) color-mix(in oklab, var(--c-me) 25%, transparent);
 }
 
+/* =====================================================================
+   MOUVEMENT RÉDUIT
+   ===================================================================== */
 @media (prefers-reduced-motion: reduce) {
   .t-shimmer::before { animation: none !important; }
   .card-enter,
   .card-new,
   .live-dot::after,
-  .radar span {
+  .radar span,
+  .t-stagger > *,
+  .t-number.is-animating,
+  .t-success-check[data-state="in"] {
     animation: none !important;
   }
+  .t-success-check svg path {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
   .radar span:first-child { opacity: 0.4; }
-  .pin { transition: none; }
+  .pin,
+  .lift,
+  .t-icon-swap .t-icon,
+  .t-tabs-pill,
+  .t-toast,
+  .reveal,
+  .theme-transition,
+  .theme-transition * {
+    transition: none !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+  .lift:hover { transform: none; }
+  .shine::after { display: none; }
 }

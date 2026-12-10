@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { ToastProvider } from './components/effets'
 import { Chargement, Layout, Protege } from './components/Layout'
 import { AuthProvider } from './lib/auth'
 import Home from './pages/Home'
@@ -25,6 +26,7 @@ function Introuvable() {
 export default function App() {
   return (
     <AuthProvider>
+      <ToastProvider>
       <BrowserRouter>
         <Suspense fallback={<Chargement />}>
         <Routes>
@@ -58,6 +60,7 @@ export default function App() {
         </Routes>
         </Suspense>
       </BrowserRouter>
+      </ToastProvider>
     </AuthProvider>
   )
 }

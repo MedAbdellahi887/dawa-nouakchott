@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Repere } from '../components/Carte'
 import { Carte } from '../components/CarteLazy'
+import { AnimatedNumber, useToast, vibrer } from '../components/effets'
 import { Layout, LiveBadge } from '../components/Layout'
 import {
   ArrowLeftIcon,
@@ -185,7 +186,7 @@ function NouvelleDemande() {
         </p>
       )}
 
-      <button type="submit" disabled={envoi} className="btn btn-primary btn-lg">
+      <button type="submit" disabled={envoi} className="btn btn-primary btn-lg shine">
         {envoi ? 'Envoi…' : 'Envoyer ma demande'}
       </button>
     </form>
@@ -240,10 +241,10 @@ function MesDemandes() {
               <li key={d.id}>
                 <Link
                   to={`/patient/demande/${d.id}`}
-                  className="card flex items-center gap-4 p-4 transition-colors hover:border-brand/50 focus-visible:outline-3 focus-visible:outline-brand"
+                  className="card lift flex items-center gap-4 p-4 hover:border-brand/50 focus-visible:outline-3 focus-visible:outline-brand"
                 >
                   <span
-                    className={`grid size-11 shrink-0 place-items-center rounded-xl ${dispo ? 'bg-brand-50 text-brand-dark' : 'bg-canvas text-muted'}`}
+                    className={`grid size-11 shrink-0 place-items-center rounded-xl ${dispo ? 'bg-brand-50 text-brand-ink' : 'bg-surface-2 text-muted'}`}
                   >
                     {dispo ? <CheckCircleIcon className="size-6" /> : <ClockIcon className="size-6" />}
                   </span>
@@ -294,21 +295,27 @@ export function PatientDemande() {
   const [actif, setActif] = useState<string | null>(null)
   const [cloture, setCloture] = useState(false)
   const premier = useRef(true)
+  const connus = useRef<Set<string>>(new Set())
   const now = useMaintenant()
+  const { notifier } = useToast()
 
   const chargerReponses = useCallback(async () => {
     const { data } = await supabase.from('reponses_detail').select('*').eq('demande_id', id)
     if (!data) return
     const liste = data as ReponseDetail[]
-    setReponses((avant) => {
-      if (!premier.current) {
-        const connus = new Set(avant.map((r) => r.id))
-        const arrives = liste.filter((r) => !connus.has(r.id)).map((r) => r.id)
-        if (arrives.length) setNouveaux((n) => new Set([...n, ...arrives]))
-      }
-      premier.current = false
-      return liste
-    })
+    const arrives = liste.filter((r) => !connus.current.has(r.id))
+    if (!premier.current && arrives.length) {
+      setNouveaux((n) => new Set([...n, ...arrives.map((r) => r.id)]))
+      const r = arrives[0]
+      notifier(
+        r.disponible ? `${r.pharmacie_nom} l’a en stock` : `Réponse de ${r.pharmacie_nom}`,
+        r.disponible ? (r.prix ? `Disponible à ${formatPrix(r.prix)}` : 'Disponible') : 'Pas en stock pour le moment',
+      )
+      vibrer()
+    }
+    connus.current = new Set(liste.map((r) => r.id))
+    premier.current = false
+    setReponses(liste)
     const ids = [...new Set(liste.map((r) => r.pharmacie_id))]
     if (ids.length) {
       const { data: ph } = await supabase.from('pharmacies').select(PHARMACIE_COLS).in('id', ids)
@@ -319,10 +326,11 @@ export function PatientDemande() {
       }
       setPositions(map)
     }
-  }, [id])
+  }, [id, notifier])
 
   useEffect(() => {
     premier.current = true
+    connus.current = new Set()
     setReponses([])
     setNouveaux(new Set())
     supabase
@@ -454,10 +462,10 @@ export function PatientDemande() {
               <i className="absolute inset-3 rounded-full bg-brand" />
             </div>
             <div>
-              <p className="font-bold text-brand-darker">
+              <p className="font-bold text-brand-ink">
                 {reponses.length === 0
                   ? 'Demande envoyée'
-                  : `${reponses.length} pharmacie${reponses.length > 1 ? 's ont' : ' a'} répondu`}
+                  : <><AnimatedNumber value={reponses.length} /> pharmacie{reponses.length > 1 ? 's ont' : ' a'} répondu</>}
               </p>
               <p className="text-sm">
                 <span className="t-shimmer" data-text="Les pharmacies répondent…">
@@ -471,7 +479,7 @@ export function PatientDemande() {
 
       {meilleure && (
         <section
-          className="card-enter mt-4 overflow-hidden rounded-2xl bg-brand-darker p-5 text-white"
+          className="card-enter mt-4 overflow-hidden rounded-2xl bg-deep p-5 text-white"
           aria-label="Meilleure option"
         >
           <p className="text-sm font-bold tracking-wide text-brand-100 uppercase">Meilleure option</p>
@@ -492,7 +500,7 @@ export function PatientDemande() {
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
             {meilleure.pharmacie_telephone && (
-              <a href={telHref(meilleure.pharmacie_telephone)} className="btn min-h-12 bg-white text-brand-darker hover:bg-brand-50">
+              <a href={telHref(meilleure.pharmacie_telephone)} className="btn min-h-12 btn-on-deep">
                 <PhoneIcon className="size-5" />
                 Appeler
               </a>
@@ -502,7 +510,7 @@ export function PatientDemande() {
                 href={itineraireHref(meilleure.position)}
                 target="_blank"
                 rel="noreferrer"
-                className={`btn min-h-12 border border-white/30 text-white hover:bg-white/10 ${meilleure.pharmacie_telephone ? '' : 'col-span-2'}`}
+                className={`btn min-h-12 btn-outline-on-deep ${meilleure.pharmacie_telephone ? '' : 'col-span-2'}`}
               >
                 <NavigationIcon className="size-5" />
                 Itinéraire
@@ -542,7 +550,7 @@ export function PatientDemande() {
               <li
                 key={r.id}
                 id={`reponse-${r.id}`}
-                className={`card-enter card p-4 transition-shadow ${nouveaux.has(r.id) ? 'card-new' : ''} ${actif === r.id ? 'ring-2 ring-brand' : ''}`}
+                className={`card-enter card lift p-4 ${nouveaux.has(r.id) ? 'card-new' : ''} ${actif === r.id ? 'ring-2 ring-brand' : ''}`}
                 onMouseEnter={() => setActif(r.id)}
               >
                 <div>

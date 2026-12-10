@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { espaceDe, useAuth } from '../lib/auth'
 import { initiales } from '../lib/format'
 import type { Role } from '../lib/supabase'
+import { ThemeToggle } from './effets'
 import { CrossIcon, LogOutIcon } from './icons'
 
 export function Logo({ size = 'md' }: { size?: 'md' | 'lg' }) {
@@ -52,9 +53,9 @@ export function MenuCompte() {
         aria-expanded={ouvert}
         aria-haspopup="menu"
         aria-label={`Mon compte : ${profil.nom || "menu"}`}
-        className="flex min-h-11 items-center gap-2 rounded-full py-1 pr-3 pl-1 transition-colors hover:bg-canvas focus-visible:outline-3 focus-visible:outline-brand"
+        className="flex min-h-11 items-center gap-2 rounded-full py-1 pr-3 pl-1 transition-colors hover:bg-surface-2 focus-visible:outline-3 focus-visible:outline-brand"
       >
-        <span className="grid size-9 place-items-center rounded-full bg-brand-50 text-sm font-extrabold text-brand-darker">
+        <span className="grid size-9 place-items-center rounded-full bg-brand-50 text-sm font-extrabold text-brand-ink">
           {initiales(profil.nom || '?')}
         </span>
         <span className="hidden max-w-32 truncate text-sm font-semibold text-ink sm:block">{profil.nom}</span>
@@ -110,7 +111,8 @@ export function Layout({
               {titre}
             </span>
           )}
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1">
+            <ThemeToggle />
             <MenuCompte />
           </div>
         </div>
@@ -122,7 +124,7 @@ export function Layout({
 
 export function LiveBadge() {
   return (
-    <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold whitespace-nowrap text-brand-darker">
+    <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold whitespace-nowrap text-brand-ink">
       <span className="live-dot size-2 rounded-full bg-brand text-brand" />
       En direct
     </span>
